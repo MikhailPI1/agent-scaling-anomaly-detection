@@ -1,0 +1,4 @@
+# Treat PDFs as binary: prevents the system-level "astextplain" diff driver
+# from being invoked (it crashes git add on this setup).
+*.pdf binary
+*.PDF binary

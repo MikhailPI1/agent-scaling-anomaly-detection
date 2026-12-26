@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Data and model artifacts (keep manifests/configs in git)
+data/raw/
+data/processed/
+artifacts/
+models/
+*.h5
+*.pt
+*.pth
+*.onnx
+*.joblib
+*.pkl
+
+# Logs and local results
+logs/
+*.log
+
+# Results: keep small summaries in git; ignore raw/big artifacts
+results/**/raw/
+results/**/predictions.*
+results/**/*.parquet
+results/**/*.npz
+results/**/*.pt
+results/**/*.pth
+results/**/*.onnx
+
+# LaTeX build artifacts
+*.aux
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local environment / secrets
+.env
+.env.*
+.kaggle/
+kaggle.json
+access_token
+kaggle/outputs/
+kaggle/orchestrator.log
+kaggle/dataset/*.zip
+kaggle/article/outputs/
+kaggle/article/_staging/
+kaggle/article/dataset/
+kaggle/article/diplom-code.zip
+vendor/
+
+# Large binary source document (kept on disk, not in git)
+/split (1).pdf
