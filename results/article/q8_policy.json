@@ -1,0 +1,680 @@
+{
+  "metric": "range_auprc",
+  "cells": {
+    "e1a_kc2": {
+      "k_c": 2,
+      "n_seeds": 10,
+      "test_best_fixed_k": 2,
+      "validation_best_fixed_k": 2,
+      "policies": {
+        "always_monolith": {
+          "mean_test": 0.11590731901895264,
+          "mean_validation": 0.12272327865979445,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "1": 10
+          },
+          "split_fraction": 0.0
+        },
+        "always_kc": {
+          "mean_test": 0.17024485870052217,
+          "mean_validation": 0.1793476071703553,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "2": 10
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_all": {
+          "mean_test": 0.16849492772176905,
+          "mean_validation": 0.18138907318943298,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "1": 1,
+            "2": 9
+          },
+          "split_fraction": 0.9
+        },
+        "validation_argmax_1_vs_kc": {
+          "mean_test": 0.16849492772176905,
+          "mean_validation": 0.18138907318943298,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "1": 1,
+            "2": 9
+          },
+          "split_fraction": 0.9
+        },
+        "threshold_kc_if_delta_gt_0": {
+          "mean_test": 0.16849492772176905,
+          "mean_validation": 0.18138907318943298,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "1": 1,
+            "2": 9
+          },
+          "split_fraction": 0.9
+        },
+        "threshold_kc_if_delta_gt_0.005": {
+          "mean_test": 0.16849492772176905,
+          "mean_validation": 0.18138907318943298,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "1": 1,
+            "2": 9
+          },
+          "split_fraction": 0.9
+        },
+        "threshold_kc_if_delta_gt_0.01": {
+          "mean_test": 0.16801359632222174,
+          "mean_validation": 0.18047070541312116,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "1": 2,
+            "2": 8
+          },
+          "split_fraction": 0.8
+        },
+        "threshold_kc_if_delta_gt_0.02": {
+          "mean_test": 0.1613682759613298,
+          "mean_validation": 0.1784983926217453,
+          "oracle_mean_test": 0.17024485870052217,
+          "choice_frequencies": {
+            "1": 3,
+            "2": 7
+          },
+          "split_fraction": 0.7
+        },
+        "oracle_per_seed": {
+          "mean_test": 0.17024485870052217
+        }
+      }
+    },
+    "e1b_kc4": {
+      "k_c": 4,
+      "n_seeds": 10,
+      "test_best_fixed_k": 4,
+      "validation_best_fixed_k": 4,
+      "policies": {
+        "always_monolith": {
+          "mean_test": 0.08724098849199731,
+          "mean_validation": 0.10527982816486578,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "1": 10
+          },
+          "split_fraction": 0.0
+        },
+        "always_kc": {
+          "mean_test": 0.13291786467718014,
+          "mean_validation": 0.13416962172844205,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "4": 10
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_all": {
+          "mean_test": 0.11788743187740228,
+          "mean_validation": 0.14727775635099338,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "1": 3,
+            "2": 1,
+            "4": 6
+          },
+          "split_fraction": 0.7
+        },
+        "validation_argmax_1_vs_kc": {
+          "mean_test": 0.12188773432090996,
+          "mean_validation": 0.14150127365910625,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "threshold_kc_if_delta_gt_0": {
+          "mean_test": 0.12188773432090996,
+          "mean_validation": 0.14150127365910625,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "threshold_kc_if_delta_gt_0.005": {
+          "mean_test": 0.12188773432090996,
+          "mean_validation": 0.14150127365910625,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "threshold_kc_if_delta_gt_0.01": {
+          "mean_test": 0.12188773432090996,
+          "mean_validation": 0.14150127365910625,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "threshold_kc_if_delta_gt_0.02": {
+          "mean_test": 0.12188773432090996,
+          "mean_validation": 0.14150127365910625,
+          "oracle_mean_test": 0.14009363131882296,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "oracle_per_seed": {
+          "mean_test": 0.14009363131882296
+        }
+      }
+    },
+    "e1c_kc8": {
+      "k_c": 8,
+      "n_seeds": 10,
+      "test_best_fixed_k": 8,
+      "validation_best_fixed_k": 6,
+      "policies": {
+        "always_monolith": {
+          "mean_test": 0.06916686056990325,
+          "mean_validation": 0.06429580823819417,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "1": 10
+          },
+          "split_fraction": 0.0
+        },
+        "always_kc": {
+          "mean_test": 0.12157580270950515,
+          "mean_validation": 0.1307485344046455,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "8": 10
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_all": {
+          "mean_test": 0.10331374862416616,
+          "mean_validation": 0.15278483677018428,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "2": 1,
+            "5": 2,
+            "6": 4,
+            "8": 3
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_1_vs_kc": {
+          "mean_test": 0.12157580270950515,
+          "mean_validation": 0.1307485344046455,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "8": 10
+          },
+          "split_fraction": 1.0
+        },
+        "threshold_kc_if_delta_gt_0": {
+          "mean_test": 0.12157580270950515,
+          "mean_validation": 0.1307485344046455,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "8": 10
+          },
+          "split_fraction": 1.0
+        },
+        "threshold_kc_if_delta_gt_0.005": {
+          "mean_test": 0.12157580270950515,
+          "mean_validation": 0.1307485344046455,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "8": 10
+          },
+          "split_fraction": 1.0
+        },
+        "threshold_kc_if_delta_gt_0.01": {
+          "mean_test": 0.12157580270950515,
+          "mean_validation": 0.1307485344046455,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "8": 10
+          },
+          "split_fraction": 1.0
+        },
+        "threshold_kc_if_delta_gt_0.02": {
+          "mean_test": 0.12157580270950515,
+          "mean_validation": 0.1307485344046455,
+          "oracle_mean_test": 0.1244208410566517,
+          "choice_frequencies": {
+            "8": 10
+          },
+          "split_fraction": 1.0
+        },
+        "oracle_per_seed": {
+          "mean_test": 0.1244208410566517
+        }
+      }
+    },
+    "e2a_b100k": {
+      "k_c": 4,
+      "n_seeds": 10,
+      "test_best_fixed_k": 4,
+      "validation_best_fixed_k": 4,
+      "policies": {
+        "always_monolith": {
+          "mean_test": 0.09390809106729883,
+          "mean_validation": 0.0991791035159986,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "1": 10
+          },
+          "split_fraction": 0.0
+        },
+        "always_kc": {
+          "mean_test": 0.13631472419623622,
+          "mean_validation": 0.1268540021374407,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "4": 10
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_all": {
+          "mean_test": 0.12576313579694473,
+          "mean_validation": 0.13748459173805094,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "1": 1,
+            "2": 2,
+            "3": 2,
+            "4": 5
+          },
+          "split_fraction": 0.9
+        },
+        "validation_argmax_1_vs_kc": {
+          "mean_test": 0.13347134088871487,
+          "mean_validation": 0.12923222806812174,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "1": 1,
+            "4": 9
+          },
+          "split_fraction": 0.9
+        },
+        "threshold_kc_if_delta_gt_0": {
+          "mean_test": 0.13347134088871487,
+          "mean_validation": 0.12923222806812174,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "1": 1,
+            "4": 9
+          },
+          "split_fraction": 0.9
+        },
+        "threshold_kc_if_delta_gt_0.005": {
+          "mean_test": 0.13062327832975723,
+          "mean_validation": 0.12884653832217655,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "threshold_kc_if_delta_gt_0.01": {
+          "mean_test": 0.12433139076036437,
+          "mean_validation": 0.12784851046142692,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "1": 4,
+            "4": 6
+          },
+          "split_fraction": 0.6
+        },
+        "threshold_kc_if_delta_gt_0.02": {
+          "mean_test": 0.12433139076036437,
+          "mean_validation": 0.12784851046142692,
+          "oracle_mean_test": 0.1395875842256455,
+          "choice_frequencies": {
+            "1": 4,
+            "4": 6
+          },
+          "split_fraction": 0.6
+        },
+        "oracle_per_seed": {
+          "mean_test": 0.1395875842256455
+        }
+      }
+    },
+    "e2b_b400k": {
+      "k_c": 4,
+      "n_seeds": 10,
+      "test_best_fixed_k": 4,
+      "validation_best_fixed_k": 4,
+      "policies": {
+        "always_monolith": {
+          "mean_test": 0.09763317572379952,
+          "mean_validation": 0.10328274476606789,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "1": 10
+          },
+          "split_fraction": 0.0
+        },
+        "always_kc": {
+          "mean_test": 0.13083228614048742,
+          "mean_validation": 0.1251032159753377,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "4": 10
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_all": {
+          "mean_test": 0.12299087350309339,
+          "mean_validation": 0.14150720116778373,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "1": 2,
+            "2": 1,
+            "4": 7
+          },
+          "split_fraction": 0.8
+        },
+        "validation_argmax_1_vs_kc": {
+          "mean_test": 0.12648591712866453,
+          "mean_validation": 0.13955774330950796,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "1": 2,
+            "4": 8
+          },
+          "split_fraction": 0.8
+        },
+        "threshold_kc_if_delta_gt_0": {
+          "mean_test": 0.12648591712866453,
+          "mean_validation": 0.13955774330950796,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "1": 2,
+            "4": 8
+          },
+          "split_fraction": 0.8
+        },
+        "threshold_kc_if_delta_gt_0.005": {
+          "mean_test": 0.12757897833740278,
+          "mean_validation": 0.1393611991669219,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "threshold_kc_if_delta_gt_0.01": {
+          "mean_test": 0.12757897833740278,
+          "mean_validation": 0.1393611991669219,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "threshold_kc_if_delta_gt_0.02": {
+          "mean_test": 0.12757897833740278,
+          "mean_validation": 0.1393611991669219,
+          "oracle_mean_test": 0.13439584963349066,
+          "choice_frequencies": {
+            "1": 3,
+            "4": 7
+          },
+          "split_fraction": 0.7
+        },
+        "oracle_per_seed": {
+          "mean_test": 0.13439584963349066
+        }
+      }
+    },
+    "e3a_unequal": {
+      "k_c": 4,
+      "n_seeds": 10,
+      "test_best_fixed_k": 1,
+      "validation_best_fixed_k": 1,
+      "policies": {
+        "always_monolith": {
+          "mean_test": 0.12272841374621464,
+          "mean_validation": 0.1443545610025879,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "1": 10
+          },
+          "split_fraction": 0.0
+        },
+        "always_kc": {
+          "mean_test": 0.09195273441764609,
+          "mean_validation": 0.10338685585430565,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "4": 10
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_all": {
+          "mean_test": 0.10556718936011884,
+          "mean_validation": 0.15857622788550463,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "1": 4,
+            "2": 1,
+            "3": 1,
+            "4": 4
+          },
+          "split_fraction": 0.6
+        },
+        "validation_argmax_1_vs_kc": {
+          "mean_test": 0.11045452537829022,
+          "mean_validation": 0.1507634154863951,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "1": 6,
+            "4": 4
+          },
+          "split_fraction": 0.4
+        },
+        "threshold_kc_if_delta_gt_0": {
+          "mean_test": 0.11045452537829022,
+          "mean_validation": 0.1507634154863951,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "1": 6,
+            "4": 4
+          },
+          "split_fraction": 0.4
+        },
+        "threshold_kc_if_delta_gt_0.005": {
+          "mean_test": 0.12094684168663188,
+          "mean_validation": 0.15047303143688429,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "1": 7,
+            "4": 3
+          },
+          "split_fraction": 0.3
+        },
+        "threshold_kc_if_delta_gt_0.01": {
+          "mean_test": 0.12259640023839094,
+          "mean_validation": 0.1497907872762109,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "1": 8,
+            "4": 2
+          },
+          "split_fraction": 0.2
+        },
+        "threshold_kc_if_delta_gt_0.02": {
+          "mean_test": 0.122764515082917,
+          "mean_validation": 0.14822922227448937,
+          "oracle_mean_test": 0.12670812670779438,
+          "choice_frequencies": {
+            "1": 9,
+            "4": 1
+          },
+          "split_fraction": 0.1
+        },
+        "oracle_per_seed": {
+          "mean_test": 0.12670812670779438
+        }
+      }
+    },
+    "e3b_unequal": {
+      "k_c": 4,
+      "n_seeds": 10,
+      "test_best_fixed_k": 1,
+      "validation_best_fixed_k": 4,
+      "policies": {
+        "always_monolith": {
+          "mean_test": 0.11282687589319998,
+          "mean_validation": 0.0997180800819494,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "1": 10
+          },
+          "split_fraction": 0.0
+        },
+        "always_kc": {
+          "mean_test": 0.10998391695969519,
+          "mean_validation": 0.12205547264110284,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "4": 10
+          },
+          "split_fraction": 1.0
+        },
+        "validation_argmax_all": {
+          "mean_test": 0.11763662323112303,
+          "mean_validation": 0.13926148942991207,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "1": 1,
+            "2": 1,
+            "3": 4,
+            "4": 4
+          },
+          "split_fraction": 0.9
+        },
+        "validation_argmax_1_vs_kc": {
+          "mean_test": 0.1144127913570016,
+          "mean_validation": 0.12861121075150356,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "1": 2,
+            "4": 8
+          },
+          "split_fraction": 0.8
+        },
+        "threshold_kc_if_delta_gt_0": {
+          "mean_test": 0.1144127913570016,
+          "mean_validation": 0.12861121075150356,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "1": 2,
+            "4": 8
+          },
+          "split_fraction": 0.8
+        },
+        "threshold_kc_if_delta_gt_0.005": {
+          "mean_test": 0.1144127913570016,
+          "mean_validation": 0.12861121075150356,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "1": 2,
+            "4": 8
+          },
+          "split_fraction": 0.8
+        },
+        "threshold_kc_if_delta_gt_0.01": {
+          "mean_test": 0.1144127913570016,
+          "mean_validation": 0.12861121075150356,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "1": 2,
+            "4": 8
+          },
+          "split_fraction": 0.8
+        },
+        "threshold_kc_if_delta_gt_0.02": {
+          "mean_test": 0.10530289185994055,
+          "mean_validation": 0.12419956246240016,
+          "oracle_mean_test": 0.13575338513661925,
+          "choice_frequencies": {
+            "1": 5,
+            "4": 5
+          },
+          "split_fraction": 0.5
+        },
+        "oracle_per_seed": {
+          "mean_test": 0.13575338513661925
+        }
+      }
+    }
+  },
+  "stage2_validation": {
+    "s2_e3a_equal": {
+      "agent_mean": {
+        "best_k": 1,
+        "validation_best_k": 1,
+        "validation_best_q": 0.1443545610025879
+      },
+      "channel_weighted": {
+        "best_k": 4,
+        "validation_best_k": 4,
+        "validation_best_q": 0.1631076847489742
+      },
+      "channel_weighted_calibrated": {
+        "best_k": 4,
+        "validation_best_k": 4,
+        "validation_best_q": 0.17442608961653344
+      },
+      "sqrt_channel": {
+        "best_k": 3,
+        "validation_best_k": 1,
+        "validation_best_q": 0.1443545610025879
+      }
+    },
+    "s2_e3b_equal": {
+      "agent_mean": {
+        "best_k": 1,
+        "validation_best_k": 4,
+        "validation_best_q": 0.12205547264110284
+      },
+      "channel_weighted": {
+        "best_k": 4,
+        "validation_best_k": 4,
+        "validation_best_q": 0.1590165582389732
+      },
+      "channel_weighted_calibrated": {
+        "best_k": 4,
+        "validation_best_k": 4,
+        "validation_best_q": 0.1608170941668365
+      },
+      "sqrt_channel": {
+        "best_k": 4,
+        "validation_best_k": 4,
+        "validation_best_q": 0.14631059303862443
+      }
+    }
+  },
+  "note": "Ретроспектива на основных 560 строках. Validation-выбор шумен; правило с порогом по разности validation Q(Kc)-Q(1) формализует двухступенчатую рекомендацию."
+}

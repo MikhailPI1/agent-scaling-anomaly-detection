@@ -1,0 +1,110 @@
+{
+  "device": "cuda",
+  "device_name": "Tesla T4",
+  "note": "Единый замер КГАВБ и CCM-TAD на одном устройстве; обучение — группировка/подбор бюджета + 50 эпох, вывод — скоринг test из 3000 точек (медиана повторов).",
+  "n_results": 3,
+  "results": [
+    {
+      "cell": "e1a_kc2",
+      "Kc": 2,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "epochs": 50,
+      "device": "cuda",
+      "device_name": "Tesla T4",
+      "kgawb_fit_seconds": [
+        37.49983218099999,
+        27.746239570000057,
+        27.58445430900008
+      ],
+      "kgawb_fit_median": 27.746239570000057,
+      "kgawb_fit_mean": 30.943508686666707,
+      "ccm_fit_seconds": [
+        19.43071886300004,
+        19.471423147999985,
+        19.88522655500003
+      ],
+      "ccm_fit_median": 19.471423147999985,
+      "ccm_fit_mean": 19.595789522000018,
+      "kgawb_params": 226434,
+      "ccm_params": 229157,
+      "n_test": 3000,
+      "kgawb_inference_seconds_test": 0.10120570399999451,
+      "ccm_inference_seconds_test": 0.07425045600007252,
+      "kgawb_inference_seconds_per_1000": 0.03373523466666484,
+      "ccm_inference_seconds_per_1000": 0.024750152000024173,
+      "repeats": 5
+    },
+    {
+      "cell": "e1b_kc4",
+      "Kc": 4,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "epochs": 50,
+      "device": "cuda",
+      "device_name": "Tesla T4",
+      "kgawb_fit_seconds": [
+        55.85533400899999,
+        55.28820656900007,
+        56.42277427199997
+      ],
+      "kgawb_fit_median": 55.85533400899999,
+      "kgawb_fit_mean": 55.85543828333334,
+      "ccm_fit_seconds": [
+        21.67797759000007,
+        21.785346513000036,
+        21.884757193999917
+      ],
+      "ccm_fit_median": 21.785346513000036,
+      "ccm_fit_mean": 21.782693765666675,
+      "kgawb_params": 226596,
+      "ccm_params": 229838,
+      "n_test": 3000,
+      "kgawb_inference_seconds_test": 0.1684417310000299,
+      "ccm_inference_seconds_test": 0.08265693299995291,
+      "kgawb_inference_seconds_per_1000": 0.05614724366667664,
+      "ccm_inference_seconds_per_1000": 0.027552310999984304,
+      "repeats": 5
+    },
+    {
+      "cell": "e1c_kc8",
+      "Kc": 8,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "epochs": 50,
+      "device": "cuda",
+      "device_name": "Tesla T4",
+      "kgawb_fit_seconds": [
+        111.83934438100016,
+        112.24461658699988,
+        112.53677504200004
+      ],
+      "kgawb_fit_median": 112.24461658699988,
+      "kgawb_fit_mean": 112.20691200333336,
+      "ccm_fit_seconds": [
+        26.67890476399998,
+        26.56410400799996,
+        26.878719978999925
+      ],
+      "ccm_fit_median": 26.67890476399998,
+      "ccm_fit_mean": 26.707242916999956,
+      "kgawb_params": 227432,
+      "ccm_params": 229796,
+      "n_test": 3000,
+      "kgawb_inference_seconds_test": 0.3268886180001118,
+      "ccm_inference_seconds_test": 0.08819693700002063,
+      "kgawb_inference_seconds_per_1000": 0.10896287266670394,
+      "ccm_inference_seconds_per_1000": 0.029398979000006875,
+      "repeats": 5
+    }
+  ]
+}

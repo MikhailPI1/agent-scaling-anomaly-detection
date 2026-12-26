@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "cell": "e1a_kc2",
+      "k": 2,
+      "params": 226434,
+      "model_bytes": 905736,
+      "inference_seconds_test": 4.340231247000077,
+      "inference_seconds_per_1000": 1.4467437490000254,
+      "n_test": 3000
+    },
+    {
+      "cell": "e1b_kc4",
+      "k": 4,
+      "params": 226596,
+      "model_bytes": 906384,
+      "inference_seconds_test": 4.8802507179999,
+      "inference_seconds_per_1000": 1.6267502393332998,
+      "n_test": 3000
+    },
+    {
+      "cell": "e1c_kc8",
+      "k": 8,
+      "params": 227432,
+      "model_bytes": 909728,
+      "inference_seconds_test": 7.775822137999967,
+      "inference_seconds_per_1000": 2.5919407126666556,
+      "n_test": 3000
+    }
+  ]
+}
