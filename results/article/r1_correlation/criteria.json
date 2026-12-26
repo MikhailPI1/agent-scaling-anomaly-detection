@@ -1,0 +1,242 @@
+{
+  "n_channels": 8,
+  "k_c": 4,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "rhos": {
+    "0.05": {
+      "criteria": {
+        "silhouette": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "calinski_harabasz": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "gap": {
+          "mode": 2,
+          "share": 1.0
+        },
+        "gap_argmax": {
+          "mode": 2,
+          "share": 1.0
+        },
+        "stability": {
+          "mode": 4,
+          "share": 0.4
+        },
+        "dendrogram": {
+          "mode": 4,
+          "share": 0.6
+        }
+      },
+      "greedy_ari_mean": 0.888888888888889,
+      "greedy_ari_min": 0.4444444444444444,
+      "greedy_exact_share": 0.8,
+      "preserved_share_mean": 0.7502365650221707
+    },
+    "0.2": {
+      "criteria": {
+        "silhouette": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "calinski_harabasz": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "gap": {
+          "mode": 2,
+          "share": 1.0
+        },
+        "gap_argmax": {
+          "mode": 2,
+          "share": 0.8
+        },
+        "stability": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "dendrogram": {
+          "mode": 4,
+          "share": 1.0
+        }
+      },
+      "greedy_ari_mean": 1.0,
+      "greedy_ari_min": 1.0,
+      "greedy_exact_share": 1.0,
+      "preserved_share_mean": 0.9674002129545174
+    },
+    "0.4": {
+      "criteria": {
+        "silhouette": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "calinski_harabasz": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "gap": {
+          "mode": 2,
+          "share": 0.9
+        },
+        "gap_argmax": {
+          "mode": 4,
+          "share": 0.8
+        },
+        "stability": {
+          "mode": 4,
+          "share": 0.7
+        },
+        "dendrogram": {
+          "mode": 4,
+          "share": 1.0
+        }
+      },
+      "greedy_ari_mean": 1.0,
+      "greedy_ari_min": 1.0,
+      "greedy_exact_share": 1.0,
+      "preserved_share_mean": 0.9850054778054353
+    },
+    "0.6": {
+      "criteria": {
+        "silhouette": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "calinski_harabasz": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "gap": {
+          "mode": 2,
+          "share": 0.5
+        },
+        "gap_argmax": {
+          "mode": 4,
+          "share": 0.8
+        },
+        "stability": {
+          "mode": 4,
+          "share": 0.6
+        },
+        "dendrogram": {
+          "mode": 4,
+          "share": 1.0
+        }
+      },
+      "greedy_ari_mean": 1.0,
+      "greedy_ari_min": 1.0,
+      "greedy_exact_share": 1.0,
+      "preserved_share_mean": 0.9884601227812141
+    },
+    "0.7": {
+      "criteria": {
+        "silhouette": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "calinski_harabasz": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "gap": {
+          "mode": 4,
+          "share": 0.7
+        },
+        "gap_argmax": {
+          "mode": 4,
+          "share": 0.8
+        },
+        "stability": {
+          "mode": 4,
+          "share": 0.6
+        },
+        "dendrogram": {
+          "mode": 4,
+          "share": 1.0
+        }
+      },
+      "greedy_ari_mean": 1.0,
+      "greedy_ari_min": 1.0,
+      "greedy_exact_share": 1.0,
+      "preserved_share_mean": 0.9892325384536484
+    },
+    "0.75": {
+      "criteria": {
+        "silhouette": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "calinski_harabasz": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "gap": {
+          "mode": 4,
+          "share": 0.7
+        },
+        "gap_argmax": {
+          "mode": 4,
+          "share": 0.8
+        },
+        "stability": {
+          "mode": 4,
+          "share": 0.6
+        },
+        "dendrogram": {
+          "mode": 4,
+          "share": 1.0
+        }
+      },
+      "greedy_ari_mean": 1.0,
+      "greedy_ari_min": 1.0,
+      "greedy_exact_share": 1.0,
+      "preserved_share_mean": 0.9895184016111725
+    },
+    "0.8": {
+      "criteria": {
+        "silhouette": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "calinski_harabasz": {
+          "mode": 4,
+          "share": 1.0
+        },
+        "gap": {
+          "mode": 4,
+          "share": 0.8
+        },
+        "gap_argmax": {
+          "mode": 4,
+          "share": 0.8
+        },
+        "stability": {
+          "mode": 4,
+          "share": 0.6
+        },
+        "dendrogram": {
+          "mode": 4,
+          "share": 1.0
+        }
+      },
+      "greedy_ari_mean": 1.0,
+      "greedy_ari_min": 1.0,
+      "greedy_exact_share": 1.0,
+      "preserved_share_mean": 0.9897596655517198
+    }
+  }
+}
