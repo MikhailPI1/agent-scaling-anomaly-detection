@@ -1,0 +1,14 @@
+{
+  "id": "mikhailpi1/article-baselines-cpu",
+  "title": "Article baselines CPU",
+  "code_file": "main.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_internet": "false",
+  "dataset_sources": ["mikhailpi1/diplom-code"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

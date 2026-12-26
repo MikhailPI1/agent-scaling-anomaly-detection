@@ -1,0 +1,17 @@
+{
+  "id": "mikhailpi1/article-q6-e1b-balanced",
+  "title": "Article Q6 E1b Balanced",
+  "code_file": "main.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "false",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "mikhailpi1/diplom-code"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
