@@ -1,0 +1,27 @@
+# R5: E1c, D=16, K_c=8, полная сетка K=1..16 (проверка границы K=8).
+cell: r5_e1c_k16
+n_channels: 16
+n_groups: 8
+n_steps_train: 5000
+n_steps_val: 1500
+n_steps_test: 3000
+window_size: 50
+within_corr: 0.8
+phi: 0.9
+anomaly_rate: 0.03
+anomaly_scale: 1.0
+anomaly_types: [point, contextual, collective]
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+k_grid: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+n_random_draws: 0
+include_oracle: false
+target_parameters: 230000
+hidden_grid: exact
+hidden_max: 160
+latent_dim: 32
+num_layers: 1
+epochs: 50
+batch_size: 64
+lr: 0.001
+score_aggregation: mean
+allocation: equal

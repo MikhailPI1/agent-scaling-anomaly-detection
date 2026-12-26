@@ -1,0 +1,29 @@
+# R2: E3b (1+2+2+3), K_c=4, random с сохранением размеров групп 1,2,2,3.
+cell: r2_e3b_random
+n_channels: 8
+n_groups: 4
+group_sizes: [1, 2, 2, 3]
+n_steps_train: 5000
+n_steps_val: 1500
+n_steps_test: 3000
+window_size: 50
+within_corr: 0.8
+phi: 0.9
+anomaly_rate: 0.03
+anomaly_scale: 1.0
+anomaly_types: [point, contextual, collective]
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+k_grid: [4]
+n_random_draws: 5
+random_strategy: random_groups_sized
+include_oracle: true
+target_parameters: 230000
+hidden_grid: exact
+hidden_max: 160
+latent_dim: 32
+num_layers: 1
+epochs: 50
+batch_size: 64
+lr: 0.001
+score_aggregation: mean
+allocation: equal
