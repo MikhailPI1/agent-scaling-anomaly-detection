@@ -120,6 +120,12 @@ Q6_CELL_SLUGS = {
     "q6_e1c_balanced": "article-q6-e1c-balanced",
 }
 Q6_OUTPUT = RESULTS / "q6" / "metrics_all.json"
+LATENT_CELL_SLUGS = {
+    "r1_e1b_rho040_z8": "article-r1-e1b-rho040-z8",
+    "r1_e1b_rho040_z16": "article-r1-e1b-rho040-z16",
+    "r1_e1b_rho060_z8": "article-r1-e1b-rho060-z8",
+}
+LATENT_OUTPUT = RESULTS / "r1_latent" / "metrics_all.json"
 
 
 def status(api: KaggleApi, kernel: str) -> str:
@@ -323,6 +329,11 @@ def main() -> None:
         help="запустить/смерджить Q6 (сбалансированные по типам аномалии)",
     )
     parser.add_argument(
+        "--latent",
+        action="store_true",
+        help="запустить/смерджить эксперимент латентной ёмкости (R1 latent)",
+    )
+    parser.add_argument(
         "--r7-push-only",
         action="store_true",
         help="только отправить ядро R7 без ожидания",
@@ -361,6 +372,9 @@ def main() -> None:
     elif args.q6:
         cell_slugs = Q6_CELL_SLUGS
         output_path = Q6_OUTPUT
+    elif args.latent:
+        cell_slugs = LATENT_CELL_SLUGS
+        output_path = LATENT_OUTPUT
     else:
         cell_slugs = CELL_SLUGS
         output_path = None

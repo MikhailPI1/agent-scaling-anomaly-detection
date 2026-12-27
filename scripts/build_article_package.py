@@ -277,6 +277,33 @@ Q6_SPECS = [
     },
 ]
 
+LATENT_SPECS = [
+    {
+        "slug": "article-r1-e1b-rho040-z8",
+        "title": "Article R1 E1b Rho040 Z8",
+        "config": "configs/experiments/r1_e1b_rho040_z8.yaml",
+        "seeds": "0,1,2,3,4,5,6,7,8,9",
+        "epochs": None,
+        "cell": "r1_e1b_rho040_z8",
+    },
+    {
+        "slug": "article-r1-e1b-rho040-z16",
+        "title": "Article R1 E1b Rho040 Z16",
+        "config": "configs/experiments/r1_e1b_rho040_z16.yaml",
+        "seeds": "0,1,2,3,4,5,6,7,8,9",
+        "epochs": None,
+        "cell": "r1_e1b_rho040_z16",
+    },
+    {
+        "slug": "article-r1-e1b-rho060-z8",
+        "title": "Article R1 E1b Rho060 Z8",
+        "config": "configs/experiments/r1_e1b_rho060_z8.yaml",
+        "seeds": "0,1,2,3,4,5,6,7,8,9",
+        "epochs": None,
+        "cell": "r1_e1b_rho060_z8",
+    },
+]
+
 MAIN_TEMPLATE = '''"""Kaggle article {cell}: {title}."""
 
 from __future__ import annotations
@@ -441,6 +468,80 @@ if __name__ == "__main__":
     main()
 '''
 
+TUNE_MAIN_TEMPLATE = '''"""Kaggle article Q7: validation-only hyperparameter grid for CCM-TAD."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+INPUT = Path("/kaggle/input/diplom-code")
+WORK = Path("/kaggle/working/diplom")
+OUT = Path("/kaggle/working/results/article/q7_ccm_tuning/metrics.json")
+CELLS = "e1a_kc2,e1b_kc4,e1c_kc8"
+SEEDS = "0-9"
+
+
+def prepare_workdir() -> None:
+    shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    candidates = [INPUT, *sorted(Path("/kaggle/input").glob("*"))]
+    for candidate in candidates:
+        if (candidate / "agents").is_dir():
+            print("project root", candidate, flush=True)
+            shutil.copytree(candidate, WORK, dirs_exist_ok=True)
+            return
+    for agents in Path("/kaggle/input").rglob("agents"):
+        if agents.is_dir():
+            print("project root", agents.parent, flush=True)
+            shutil.copytree(agents.parent, WORK, dirs_exist_ok=True)
+            return
+    raise FileNotFoundError("diplom-code not found in /kaggle/input")
+
+
+def main() -> None:
+    prepare_workdir()
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join([str(WORK), str(WORK / "CCM-TAD")])
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["OMP_NUM_THREADS"] = "1"
+    env["MKL_NUM_THREADS"] = "1"
+
+    import torch
+
+    print("torch", torch.__version__, "cuda", torch.cuda.is_available(), flush=True)
+    if torch.cuda.is_available():
+        print("gpu", torch.cuda.get_device_name(0), flush=True)
+        torch.backends.cudnn.benchmark = True
+
+    command = [
+        sys.executable,
+        "-m",
+        "ccm_tad.tune",
+        "--cells",
+        CELLS,
+        "--seeds",
+        SEEDS,
+        "--output",
+        str(OUT),
+    ]
+    print("RUN", " ".join(command), flush=True)
+    started = time.time()
+    subprocess.run(command, cwd=WORK, env=env, check=True)
+    print(f"DONE Q7 tune in {(time.time() - started) / 60:.1f} min", flush=True)
+    print("metrics", OUT.stat().st_size if OUT.exists() else None, flush=True)
+
+
+if __name__ == "__main__":
+    main()
+'''
+
 METADATA_TEMPLATE = {
     "id": "",
     "title": "",
@@ -460,7 +561,7 @@ METADATA_TEMPLATE = {
 
 def build_kernels() -> None:
     KERNELS_DIR.mkdir(parents=True, exist_ok=True)
-    for spec in [*KERNEL_SPECS, *STAGE_A_SPECS, *R1_SPECS, *S2_SPECS, *Q6_SPECS]:
+    for spec in [*KERNEL_SPECS, *STAGE_A_SPECS, *R1_SPECS, *S2_SPECS, *Q6_SPECS, *LATENT_SPECS]:
         folder = KERNELS_DIR / spec["slug"]
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "main.py").write_text(
@@ -489,6 +590,19 @@ def build_kernels() -> None:
     metadata = dict(METADATA_TEMPLATE)
     metadata["id"] = f"{USER}/{r7_slug}"
     metadata["title"] = "Article R7 Full Window CCM"
+    (folder / "kernel-metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"kernel: {folder}")
+
+    tune_slug = "article-q7-ccm-tune"
+    folder = KERNELS_DIR / tune_slug
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "main.py").write_text(TUNE_MAIN_TEMPLATE, encoding="utf-8")
+    metadata = dict(METADATA_TEMPLATE)
+    metadata["id"] = f"{USER}/{tune_slug}"
+    metadata["title"] = "Article Q7 CCM Tune"
     (folder / "kernel-metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2),
         encoding="utf-8",
