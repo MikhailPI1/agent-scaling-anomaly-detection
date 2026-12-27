@@ -158,13 +158,53 @@ event_quotas: если задан, вместо Bernoulli-ставки аном�
     while used_points < target_points and attempts < target_points * 20:
         attempts += 1
         kind = str(rng.choice(types))
-        if kind not in ("point", "contextual", "collective"):
+        channel = int(rng.integers(0, n_channels))
+
+        if kind == "point":
+            length = 1
+        elif kind == "contextual":
+            length = int(rng.integers(5, 16))
+        elif kind == "collective":
+            length = int(rng.integers(8, 21))
+        else:
             continue
-        before = len(events)
-        if _inject_one(kind):
-            used_points += events[-1]["stop"] - events[-1]["start"]
-        elif len(events) == before:
+
+        if n_steps <= length + 1:
+            break
+
+        start = int(rng.integers(1, n_steps - length))
+        stop = start + length
+        if labels[start:stop].any():
             continue
+
+        if kind == "point":
+            amplitude = rng.uniform(1.5, 3.0) * amplitude_scale
+            sign = rng.choice([-1.0, 1.0])
+            x[start, channel] += sign * amplitude * channel_std[channel]
+            channels = [channel]
+        elif kind == "contextual":
+            amplitude = rng.uniform(1.0, 2.0) * amplitude_scale
+            sign = rng.choice([-1.0, 1.0])
+            x[start:stop, channel] += sign * amplitude * channel_std[channel]
+            channels = [channel]
+        else:
+            n_group = int(rng.integers(3, min(6, n_channels) + 1))
+            channels = rng.choice(n_channels, size=n_group, replace=False).tolist()
+            amplitude = rng.uniform(0.8, 1.5) * amplitude_scale
+            sign = rng.choice([-1.0, 1.0])
+            for c in channels:
+                x[start:stop, c] += sign * amplitude * channel_std[c]
+
+        labels[start:stop] = 1
+        used_points += length
+        events.append(
+            {
+                "type": kind,
+                "start": start,
+                "stop": stop,
+                "channels": channels,
+            }
+        )
 
     return x, labels, events
 
