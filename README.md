@@ -36,12 +36,15 @@ experiments/
 configs/article/      конфигурации 7 клеток статьи E1a–E3b (полная сетка K=1..8)
 configs/experiments/  конфигурации Stage A: R5 (E1c K=1..16), R3 (proportional),
                       R2 (size-preserving random на K=Kc), R1 (within_corr grid E1b),
-                      Stage 2 (E3a/E3b equal full grid), Q6 (balanced anomaly types)
+                      Stage 2 (E3a/E3b equal full grid), Q6 (balanced anomaly types),
+                      R1 latent (`r1_e1b_rho*_z*.yaml`)
 results/article/      артефакты статьи: analysis, baselines, comparison, validity_vs_q,
                       metrics_all, timing_same_gpu, lstm_timing;
                       stage_a/ (R5/R3/R2), stage_b/ (Q4/Q6/Q8 offline),
-                      r7_full_window/ (task-matched CCM-TAD), r1_correlation/ (R1),
-                      stage2/ (equal allocation + channel-weighted), q6/ (type-balanced)
+                      r7_full_window/ (task-matched CCM-TAD и Q7-проверки),
+                      r1_correlation/ (R1), r1_latent/ (вмешательство в латентную ёмкость),
+                      stage2/ (equal allocation + channel-weighted), q6/ (type-balanced),
+                      q7_ccm_tuning/ (validation-тюнинг CCM-TAD)
 tests/                тесты кода и генератора
 scripts/              сборка Kaggle-пакета и оркестратор запусков
 kaggle/article/       исходники актуальных Kaggle-ядер
@@ -60,6 +63,13 @@ GIT_UPLOAD.md         инициализация репозитория и push
   вспомогательного точечного AUPRC клетки `e1b_kc4`.
 - `CCM-TAD/results/analysis.md` — результаты CCM-TAD; таблица стоимости
   пересобрана по `results/article/timing_same_gpu.json` (медианы 3 зёрен на T4).
+- `results/article/r1_latent/summary.md` — вмешательство в латентную ёмкость
+  (`latent_dim` 8/16/32 при `rho=0.4/0.6`).
+- `results/article/r7_full_window/sequential_summary.md` — validation-only
+  последовательная оценка CCM-TAD; `ccm_validation_selection.md` — выбор `M`
+  только по validation.
+- `results/article/q7_ccm_tuning/summary.md` — validation-ориентированный
+  перебор гиперпараметров CCM-TAD.
 
 Основная метрика статьи — `range_auprc` (`evaluation.metrics.range_pr_auc`):
 range-based PR-AUC без existence-терма; это не взаимно-однозначное событийное
@@ -157,6 +167,27 @@ Stage 2 (E3a/E3b, equal allocation, полная сетка K, channel-weighted 
 python -m experiments.article.analyze_stage2
 python -m experiments.article.analyze_q6_balanced
 # результат: results/article/stage2/, results/article/q6/
+```
+
+Вмешательство в латентную ёмкость (E1b, `latent_dim` 8/16/32, `rho=0.4/0.6`):
+
+```powershell
+python scripts/build_article_package.py
+python scripts/article_kaggle.py --dataset --latent
+# или фоновый оркестратор: python scripts/run_latent_pipeline.py
+python -m experiments.article.analyze_r1_latent
+# результат: results/article/r1_latent/{summary.json,summary.md,metrics_all.json}
+```
+
+Q7: validation-only проверки CCM-TAD:
+
+```powershell
+python -m experiments.article.analyze_r7_sequential
+python -m experiments.article.analyze_ccm_validation
+python scripts/run_tune_pipeline.py
+python -m experiments.article.analyze_ccm_tuning
+# результат: results/article/r7_full_window/{sequential_summary,ccm_validation_selection}.*,
+#             results/article/q7_ccm_tuning/{summary.*,metrics_all.json}
 ```
 
 Для Stage A/R7 нужен GPU (локально в текущем окружении CUDA нет) или запуск

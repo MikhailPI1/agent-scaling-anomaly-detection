@@ -127,11 +127,68 @@ git add article_tex/article.tex article_tex/article.pdf `
 git commit -m "docs: update article with new results and add experiment documentation"
 ```
 
+## Коммит 14 — воспроизводимость генератора аномалий (опциональные направления)
+
+Восстановлен исходный поток RNG в обычном (не-квотном) режиме
+`inject_anomalies`; квотный режим Q6 не изменён. Добавлен регрессионный тест
+`tests/test_synthetic.py`, фиксирующий события/метки для seed 0.
+
+```powershell
+git add agents/synthetic.py tests/test_synthetic.py
+git commit -m "fix: restore deterministic anomaly stream in normal mode"
+```
+
+## Коммит 15 — Q7: validation-only диагностика CCM-TAD
+
+```powershell
+git add experiments/article/analyze_r7_sequential.py `
+        experiments/article/analyze_ccm_validation.py `
+        results/article/r7_full_window/sequential_summary.json `
+        results/article/r7_full_window/sequential_summary.md `
+        results/article/r7_full_window/ccm_validation_selection.json `
+        results/article/r7_full_window/ccm_validation_selection.md
+git commit -m "feat: add validation-only CCM-TAD sequential and M-selection analysis"
+```
+
+## Коммит 16 — вмешательство в латентную ёмкость (R1 latent)
+
+```powershell
+git add configs/experiments/r1_e1b_rho040_z8.yaml `
+        configs/experiments/r1_e1b_rho040_z16.yaml `
+        configs/experiments/r1_e1b_rho060_z8.yaml `
+        experiments/article/analyze_r1_latent.py scripts/run_latent_pipeline.py `
+        scripts/article_kaggle.py scripts/build_article_package.py `
+        kaggle/article/kernels/article-r1-e1b-rho040-z8 `
+        kaggle/article/kernels/article-r1-e1b-rho040-z16 `
+        kaggle/article/kernels/article-r1-e1b-rho060-z8 `
+        results/article/r1_latent results/article/r1_e1b_rho040_z8 `
+        results/article/r1_e1b_rho040_z16 results/article/r1_e1b_rho060_z8
+git commit -m "feat: add latent-capacity intervention experiment"
+```
+
+## Коммит 17 — validation-ориентированный тюнинг CCM-TAD (Q7)
+
+```powershell
+git add CCM-TAD/ccm_tad/experiment.py CCM-TAD/ccm_tad/tune.py `
+        experiments/article/analyze_ccm_tuning.py scripts/run_tune_pipeline.py `
+        kaggle/article/kernels/article-q7-ccm-tune results/article/q7_ccm_tuning
+git commit -m "feat: add validation-only CCM-TAD hyperparameter tuning"
+```
+
+## Коммит 18 — обновлённая статья и документация по опциональным направлениям
+
+```powershell
+git add article_tex/article.tex article_tex/article.pdf README.md `
+        CCM-TAD/README.md REVIEWER_STATUS.md AUDIT_REPORT.md `
+        COMMIT_PLAN.md GIT_UPLOAD.md
+git commit -m "docs: update article and reports with latent and CCM-TAD validation results"
+```
+
 ## Проверка после коммитов
 
 ```powershell
 git status --short          # должно быть пусто (кроме игнорируемых .env и outputs)
-git log --oneline --stat -13
+git log --oneline --stat -18
 git ls-files | Select-String -Pattern "__pycache__|\.npz$|kaggle/article/outputs|\.env$"
 ```
 
@@ -142,5 +199,5 @@ $env:PYTHONPATH = "$PWD;$PWD\CCM-TAD"
 .\venv\Scripts\python.exe -m pytest tests CCM-TAD\tests -q
 ```
 
-Ожидаемый итог: 13 логических коммитов, рабочее дерево чистое, в индексе нет
+Ожидаемый итог: 18 логических коммитов, рабочее дерево чистое, в индексе нет
 секретов, выходных данных Kaggle, сырых `.npz` и временных файлов LaTeX.

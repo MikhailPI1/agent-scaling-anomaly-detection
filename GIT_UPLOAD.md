@@ -1,8 +1,9 @@
 # Загрузка репозитория Article в Git
 
 Папка `Article` готовится к публикации как отдельный Git-репозиторий.
-Точная последовательность из 13 логических коммитов с командами `git add` приведена
-в `COMMIT_PLAN.md`.
+Точная последовательность логических коммитов с командами `git add` приведена
+в `COMMIT_PLAN.md` (13 базовых коммитов + 5 коммитов по опциональным
+направлениям, всего 18).
 
 ## 1. Подготовка репозитория
 
@@ -45,6 +46,11 @@ git config user.email "your-email@example.com"
 11. `feat: add task-matched full-window CCM-TAD results`
 12. `test: add unit tests and Stage A/Q6 configuration checks`
 13. `docs: update article with new results and add experiment documentation`
+14. `fix: restore deterministic anomaly stream in normal mode`
+15. `feat: add validation-only CCM-TAD sequential and M-selection analysis`
+16. `feat: add latent-capacity intervention experiment`
+17. `feat: add validation-only CCM-TAD hyperparameter tuning`
+18. `docs: update article and reports with latent and CCM-TAD validation results`
 
 ## 3. Привязка удалённого репозитория и push
 
@@ -74,10 +80,10 @@ git push -u origin main
 
 ```powershell
 git status --short
-git log --oneline --stat -13
+git log --oneline --stat -18
 git ls-files | Select-String -Pattern "__pycache__|\.npz$|kaggle/article/outputs|\.env$"
 ```
 
-Ожидаемый итог: 13 логических коммитов, чистое рабочее дерево; в индексе нет
+Ожидаемый итог: 18 логических коммитов, чистое рабочее дерево; в индексе нет
 `.env`, `kaggle/article/outputs`, `kaggle/article/dataset`, `kaggle/article/_staging`,
 `vendor`, `results/**/*.npz`, `__pycache__` и временных файлов LaTeX.
