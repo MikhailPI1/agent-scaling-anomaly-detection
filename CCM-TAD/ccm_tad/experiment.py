@@ -243,9 +243,19 @@ def run_one(
     target_parameters: int = DEFAULTS["target_parameters"],
     scores_dir: Path | None = None,
     task: str = "last",
+    lr: float | None = None,
+    dropout: float | None = None,
+    embedding_dropout: float | None = None,
 ) -> dict[str, Any]:
     if task not in ("last", "full_window"):
         raise ValueError(f"Неизвестная задача: {task!r}")
+    lr = float(DEFAULTS["lr"] if lr is None else lr)
+    dropout = float(DEFAULTS["dropout"] if dropout is None else dropout)
+    embedding_dropout = float(
+        DEFAULTS["embedding_dropout"]
+        if embedding_dropout is None
+        else embedding_dropout
+    )
     window_size = int(config.get("window_size", DEFAULTS["window_size"]))
     n_channels = int(config["n_channels"])
     config_seed = seed
@@ -285,8 +295,8 @@ def run_one(
         num_mix=DEFAULTS["num_mix"],
         tfactor=DEFAULTS["tfactor"],
         dfactor=DEFAULTS["dfactor"],
-        dropout=DEFAULTS["dropout"],
-        embedding_dropout=DEFAULTS["embedding_dropout"],
+        dropout=dropout,
+        embedding_dropout=embedding_dropout,
         input_dropout=DEFAULTS["input_dropout"],
         pred_len=window_size if task == "full_window" else 1,
     ).to(device)
@@ -324,7 +334,7 @@ def run_one(
         shuffle=True,
         generator=generator,
     )
-    optimizer = torch.optim.Adam(model.parameters(), lr=DEFAULTS["lr"])
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     loss_fn = nn.MSELoss()
 
     train_started = time.perf_counter()
@@ -384,10 +394,10 @@ def run_one(
         "num_mix": int(DEFAULTS["num_mix"]),
         "tfactor": int(DEFAULTS["tfactor"]),
         "dfactor": int(DEFAULTS["dfactor"]),
-        "dropout": float(DEFAULTS["dropout"]),
-        "embedding_dropout": float(DEFAULTS["embedding_dropout"]),
+        "dropout": dropout,
+        "embedding_dropout": embedding_dropout,
         "input_dropout": float(DEFAULTS["input_dropout"]),
-        "lr": float(DEFAULTS["lr"]),
+        "lr": lr,
         "batch_size": int(DEFAULTS["batch_size"]),
         "epochs": int(epochs),
         "window_size": int(window_size),
@@ -455,6 +465,13 @@ def main() -> None:
     parser.add_argument(
         "--target-parameters", type=int, default=DEFAULTS["target_parameters"]
     )
+    parser.add_argument("--lr", type=float, default=DEFAULTS["lr"])
+    parser.add_argument("--dropout", type=float, default=DEFAULTS["dropout"])
+    parser.add_argument(
+        "--embedding-dropout",
+        type=float,
+        default=DEFAULTS["embedding_dropout"],
+    )
     args = parser.parse_args()
 
     config_path = ROOT / CELL_CONFIG[args.cell]
@@ -471,6 +488,9 @@ def main() -> None:
             int(row["seed"]),
             int(row["n_clusters"]),
             str(row.get("task", "last")),
+            round(float(row.get("lr", 0.0)), 10),
+            round(float(row.get("dropout", 0.0)), 10),
+            round(float(row.get("embedding_dropout", 0.0)), 10),
         )
         for row in rows
     }
@@ -487,7 +507,15 @@ def main() -> None:
 
     for seed in seeds:
         for n_clusters in clusters:
-            key = (args.cell, int(seed), int(n_clusters), args.task)
+            key = (
+                args.cell,
+                int(seed),
+                int(n_clusters),
+                args.task,
+                round(args.lr, 10),
+                round(args.dropout, 10),
+                round(args.embedding_dropout, 10),
+            )
             if key in seen:
                 print(f"skip {key}", flush=True)
                 continue
@@ -502,6 +530,9 @@ def main() -> None:
                 target_parameters=args.target_parameters,
                 scores_dir=scores_dir,
                 task=args.task,
+                lr=args.lr,
+                dropout=args.dropout,
+                embedding_dropout=args.embedding_dropout,
             )
             rows.append(row)
             seen.add(key)
