@@ -209,33 +209,21 @@ def event_f1(
     }
 
 
-def _overlap(
-    true_intervals: list[tuple[int, int]],
-    pred_intervals: list[tuple[int, int]],
-) -> tuple[float, float, float]:
-    """RU: суммарное перекрытие, длины истинных и предсказанных интервалов."""
-    total_true = float(sum(stop - start for start, stop in true_intervals))
-    total_pred = float(sum(stop - start for start, stop in pred_intervals))
-    overlap = 0.0
-    for pred_start, pred_stop in pred_intervals:
-        for true_start, true_stop in true_intervals:
-            overlap += max(
-                0.0,
-                float(min(pred_stop, true_stop) - max(pred_start, true_start)),
-            )
-    return overlap, total_true, total_pred
-
-
 def range_precision_recall(
     y_true: np.ndarray,
     y_score: np.ndarray,
     threshold: float,
 ) -> dict[str, float]:
-    """RU: range-based precision/recall (Tatbul и др., 2018) без existence-терма.
+    """RU: precision/recall без existence-терма (Tatbul и др., 2018).
 
-    Событие считается частично найденным пропорционально перекрытию интервалов.
-    Такой вариант устойчив к фрагментации: короткие всплески дают малый recall,
-    а не «есть/нет события».
+    Для порога считаются доли положительных точек:
+    ``precision = sum(true & pred) / sum(pred)``,
+    ``recall = sum(true & pred) / sum(true)``.
+    Это в точности точечные precision/recall по бинарным маскам; диапазоны
+    используются только для счётчиков событий ``n_true_events``/``n_pred_events``.
+    Историческое имя ``range_*`` сохранено для совместимости: метрика не
+    выполняет событийное сопоставление по IoU и без existence-терма не штрафует
+    фрагментацию сверх точечной PR-кривой.
     """
     true_intervals = _to_intervals(np.asarray(y_true) > 0)
     pred_intervals = _to_intervals(np.asarray(y_score) >= threshold)
@@ -262,31 +250,37 @@ def range_pr_auc(
     y_score: np.ndarray,
     max_thresholds: int = 200,
 ) -> float:
-    """RU: range-based PR-AUC без existence-терма (Tatbul и др., 2018).
+    """RU: PR-AUC без existence-терма (Tatbul и др., 2018).
 
-    Для каждого порога precision = |T∩P|/|P|, recall = |T∩P|/|T|,
-    где T и P — множества положительных точек истинных и предсказанных
-    событий (перекрытие интервалов по длине). Это НЕ взаимно-однозначное
-    событийное сопоставление по IoU: интервалы здесь нужны только для
-    подсчёта длин, а интеграл строится по 200 квантилям score.
+    Историческое имя ``range_pr_auc`` сохранено для совместимости с JSON.
+    Для порога precision и recall совпадают с точечными долями
+    ``|T∩P|/|P|`` и ``|T∩P|/|T|`` (диапазоны не участвуют в сопоставлении).
+    Кривая строится по ``max_thresholds`` квантилям score, поэтому при
+    ``max_thresholds >= числа уникальных score`` результат совпадает с
+    ``sklearn.metrics.average_precision_score``. Это не событийная метрика
+    с IoU-сопоставлением и не existence-терм Tatbul.
     """
     y_true = np.asarray(y_true)
-    y_score = np.asarray(y_score)
+    y_score = np.asarray(y_score, dtype=float)
     finite = np.isfinite(y_score)
     y_true = y_true[finite]
     y_score = y_score[finite]
-    if len(y_true) == 0 or not (y_true > 0).any():
+    positive = y_true > 0
+    if y_score.size == 0 or not positive.any():
         return float("nan")
     thresholds = np.unique(
         np.quantile(y_score, np.linspace(0.0, 1.0, max_thresholds))
     )[::-1]
+    total_true = float(positive.sum())
     previous_recall = 0.0
     area = 0.0
     for threshold in thresholds:
-        metrics = range_precision_recall(y_true, y_score, float(threshold))
-        recall = metrics["range_recall"]
-        precision = metrics["range_precision"]
+        predicted = y_score >= threshold
+        total_pred = float(predicted.sum())
+        tp = float(np.sum(predicted & positive))
+        recall = tp / total_true
         if recall > previous_recall:
+            precision = tp / total_pred if total_pred > 0 else 0.0
             area += (recall - previous_recall) * precision
             previous_recall = recall
     return float(area)

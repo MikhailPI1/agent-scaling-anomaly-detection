@@ -74,10 +74,12 @@ GIT_UPLOAD.md         инициализация репозитория и push
   перебор гиперпараметров CCM-TAD.
 
 Основная метрика статьи — `range_auprc` (`evaluation.metrics.range_pr_auc`):
-range-based PR-AUC без existence-терма; это не взаимно-однозначное событийное
-сопоставление по IoU. Событийная F-мера в отчётах — overlap-вариант (жадное
-сопоставление по любому пересечению). Точечная `auprc` — AP по положительным
-точкам (`sklearn.average_precision_score`).
+PR-AUC без existence-терма (точечные доли; 200 квантилей порога). При полной
+сетке порогов она совпадает с `sklearn.metrics.average_precision_score`; это не
+взаимно-однозначное событийное сопоставление по IoU и без existence-терма не
+штрафует фрагментацию сверх точечной PR-кривой. Событийная F-мера в отчётах —
+overlap-вариант (жадное сопоставление по любому пересечению). Точечная `auprc` —
+AP по положительным точкам (`sklearn.average_precision_score`).
 
 Сырые Kaggle-снапшоты и `.npz` со score в git не входят (`.gitignore`). Таблицы
 `neff` и `aggregation` в `analysis.md`/`analysis.json` требуют повторного запуска

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from sklearn.metrics import average_precision_score
 
 from evaluation.metrics import (
     detection_delay,
@@ -61,6 +62,34 @@ def test_range_pr_auc_is_overlap_not_iou_matching() -> None:
     metrics = range_precision_recall(y_true, score, threshold=0.5)
     assert abs(metrics["range_precision"] - 15.0 / 85.0) < 1e-9
     assert abs(metrics["range_recall"] - 1.0) < 1e-9
+
+
+def test_range_pr_auc_equals_point_average_precision_on_full_grid() -> None:
+    rng = np.random.default_rng(0)
+    for _ in range(5):
+        y_true = (rng.random(300) < 0.1).astype(np.int8)
+        y_score = rng.random(300)
+        assert abs(
+            range_pr_auc(y_true, y_score, max_thresholds=len(y_true) + 1)
+            - average_precision_score(y_true, y_score)
+        ) < 1e-12
+
+
+def test_range_precision_recall_matches_point_precision_recall() -> None:
+    rng = np.random.default_rng(1)
+    y_true = (rng.random(400) < 0.15).astype(np.int8)
+    y_score = rng.random(400)
+    threshold = float(np.quantile(y_score, 0.7))
+    pred = y_score >= threshold
+    true = y_true > 0
+    overlap = float(np.sum(pred & true))
+    expected_precision = overlap / max(float(pred.sum()), 1.0)
+    expected_recall = overlap / max(float(true.sum()), 1.0)
+
+    metrics = range_precision_recall(y_true, y_score, threshold)
+
+    assert abs(metrics["range_precision"] - expected_precision) < 1e-12
+    assert abs(metrics["range_recall"] - expected_recall) < 1e-12
 
 
 def test_alarm_budget_respects_limit() -> None:
