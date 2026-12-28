@@ -18,12 +18,11 @@ import torch
 from ccm_tad.experiment import (
     CELL_CONFIG,
     DEFAULTS,
-    atomic_write_json,
     load_rows,
     parse_int_list,
     run_one,
 )
-from experiments.common import load_config
+from experiments.common import atomic_write_json, load_config
 
 K_BY_CELL = {"e1a_kc2": 2, "e1b_kc4": 4, "e1c_kc8": 8}
 CANDIDATES: list[dict[str, Any]] = [

@@ -87,6 +87,30 @@ AP по положительным точкам (`sklearn.average_precision_scor
 `python -m experiments.article.analyze_article` пересобирает их; без score-файлов
 скрипт восстанавливает Q(K), K*, парные тесты, но оставляет эти два блока пустыми.
 
+### Синтетика, метрики и статистика
+
+- `agents.synthetic.generate_block_series`: фактор AR(1) стартует с `N(0, 1)`
+  (не стационарно) и затем стандартизуется; эмпирическая внутриблочная
+  корреляция сходится к `rho` с шумом `O(1/sqrt(n))`, а не равна `rho` точно.
+- `generate_h9_independent_data` строит train/validation/test как три
+  независимых VAR-процесса (не хронологический split одного ряда); для
+  хронологического протокола используется `generate_h1_data`.
+- `inject_anomalies`: collective-аномалии требуют минимум 3 канала; в квотном
+  режиме при неразмещении квоты бросается `RuntimeError`, молчаливый недобор
+  запрещён; в обычном режиме `target_points` — ориентир, последнее событие
+  может его слегка превысить. Q6-артефакты подтверждены на 20 зёрнах
+  (ровно 8/8/8 событий на split).
+- `Grouping.p_k` и `expected_random_preserved` считаются по фактическим
+  размерам групп: `p(g) = sum_k n_k(n_k-1) / (D(D-1))`; формула
+  `(D-K)/(K(D-1))` остаётся только для равных групп.
+- Статистика: парный Wilcoxon; BH применяется внутри клетки, для серии R2 —
+  по пяти клеткам серии; бутстреп-интервалы перцентильные по 10 зёрнам
+  (для `K*` — мера устойчивости argmax, для средних разностей — 95% ДИ
+  среднего, 2000 повторов).
+- `RunStore` пишет манифест с `config_hash`, `code_hash` и `run_id`; при
+  `--append` несовместимый конфиг/код или legacy-файл без манифеста
+  отклоняются, чтобы старые строки не смешивались с новыми.
+
 ## Запуск и проверка
 
 ```powershell
@@ -98,12 +122,13 @@ $env:KMP_DUPLICATE_LIB_OK = "TRUE"
 ```
 
 Kaggle-пакет собирается `python scripts/build_article_package.py` (создаёт датасет
-и ядра для smoke + 7 клеток статьи), запуск — `scripts/run_article_kaggle.ps1`
+и все 35 ядер из единой таблицы `all_kernel_specs()` в
+`kaggle/article/kernels/`, включая smoke, клетки статьи, Stage A/R1,
+Q6/Q7, R7 и CPU-ядра операций), запуск — `scripts/run_article_kaggle.ps1`
 или `python scripts/article_kaggle.py`; для оркестраторов нужен
 `requirements-kaggle.txt` и токен Kaggle (`KAGGLE_API_TOKEN` или
-`~/.kaggle/kaggle.json`). Для ядер `article-baselines-cpu` и
-`article-lstm-time-cpu` используются отдельные сохранённые исходники в
-`kaggle/article/kernels/`.
+`~/.kaggle/kaggle.json`). Тест `tests/test_article_kernels.py` проверяет,
+что все сохранённые ядра совпадают с выводом генератора.
 
 ## Stage A: минимальные эксперименты пункта 2
 

@@ -46,7 +46,7 @@ from evaluation.metrics import (  # noqa: E402
     summarize,
     threshold_for_alarm_budget,
 )
-from experiments.common import load_config  # noqa: E402
+from experiments.common import atomic_write_json, load_config  # noqa: E402
 from sklearn.metrics import adjusted_rand_score  # noqa: E402
 
 CELL_CONFIG = {
@@ -428,15 +428,6 @@ def run_one(
         "wall_seconds": float(after_scoring - started_all),
     }
     return row
-
-
-def atomic_write_json(path: Path, payload: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    temporary.replace(path)
 
 
 def load_rows(path: Path) -> list[dict[str, Any]]:

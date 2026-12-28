@@ -81,7 +81,14 @@
   `.github/workflows/ci.yml`: job `cpu-tests` без torch (100 тестов, 1 skip
   локально) и job `torch-tests` с полным `pytest tests` и
   `pytest CCM-TAD/tests`; тесты events/регрессий C1–C3 уже в наборе.
-- **P2 (A4–A5) — не начаты.**
+- **A4 — выполнено (2026-12-28):** `CCM-TAD/ccm_tad/experiment.py` и
+  `tune.py` используют `experiments.common.atomic_write_json`,
+  `CCM-TAD/ccm_tad/analyze.py` — `evaluation.stats.bh_adjust` (результаты
+  `CCM-TAD/results/analysis.*` побайтно совпали); README синхронизирован с
+  синтетикой, квотами Q6, `p_k`/`p(g)`, статистикой, манифестом `RunStore`
+  и генерацией всех 35 Kaggle-ядер; тест атомарной записи добавлен в
+  `tests/test_common.py`.
+- **P2 (A5) — не начата.**
 
 ## Принципы
 

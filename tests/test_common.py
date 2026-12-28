@@ -9,6 +9,7 @@ import pytest
 
 from experiments.common import (
     RunStore,
+    atomic_write_json,
     code_fingerprint,
     config_fingerprint,
 )
@@ -111,6 +112,18 @@ def test_run_store_rejects_legacy_payload_without_manifest(tmp_path: Path) -> No
     assert payload["manifest"]["run_id"] == fresh.run_id
     assert payload["seeds"] == [1]
     assert payload["n_results"] == 1
+
+
+def test_atomic_write_json_replaces_payload(tmp_path: Path) -> None:
+    target = tmp_path / "nested" / "result.json"
+    atomic_write_json(target, {"value": 1, "text": "тест"})
+    assert json.loads(target.read_text(encoding="utf-8")) == {
+        "value": 1,
+        "text": "тест",
+    }
+    atomic_write_json(target, {"value": 2})
+    assert json.loads(target.read_text(encoding="utf-8")) == {"value": 2}
+    assert not (target.parent / (target.name + ".tmp")).exists()
 
 
 def test_fingerprints_are_stable_and_sensitive(tmp_path: Path) -> None:

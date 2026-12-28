@@ -10,6 +10,8 @@ from typing import Any
 import numpy as np
 from scipy.stats import wilcoxon
 
+from evaluation.stats import bh_adjust
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT = ROOT / "CCM-TAD" / "results" / "metrics_all.json"
 DEFAULT_OURS = ROOT / "results" / "article" / "metrics_all.json"
@@ -18,20 +20,6 @@ DEFAULT_OUTPUT = ROOT / "CCM-TAD" / "results" / "analysis.json"
 DEFAULT_MARKDOWN = ROOT / "CCM-TAD" / "results" / "analysis.md"
 
 CELL_KC = {"e1a_kc2": 2, "e1b_kc4": 4, "e1c_kc8": 8}
-
-
-def bh_adjust(p_values: list[float]) -> list[float]:
-    n = len(p_values)
-    if n == 0:
-        return []
-    order = sorted(range(n), key=lambda i: p_values[i])
-    adjusted = [1.0] * n
-    running = 1.0
-    for rank, index in enumerate(reversed(order), start=1):
-        value = p_values[index]
-        running = min(running, value * n / (n - rank + 1))
-        adjusted[index] = min(1.0, running)
-    return adjusted
 
 
 def safe_wilcoxon(deltas: list[float]) -> float:
