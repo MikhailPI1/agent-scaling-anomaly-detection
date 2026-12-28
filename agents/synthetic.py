@@ -274,13 +274,21 @@ def generate_split(
     }
 
 
-def generate_h9_data(config: dict[str, Any], seed: int) -> dict[str, Any]:
-    """RU: Готовит train/validation/test для H9.
+def generate_h9_independent_data(config: dict[str, Any], seed: int) -> dict[str, Any]:
+    """RU: Готовит train/validation/test для H9 как независимые VAR-процессы.
 
-train: только нормальные данные;
-validation/test: содержат аномалии согласно config.
+    Внимание: это НЕ хронологический split одного ряда. Каждый из трёх
+    отрезков генерируется своим вызовом ``generate_split`` со своим seed
+    (``seed``, ``seed + 1``, ``seed + 2``), поэтому получает собственную
+    матрицу перехода VAR(1) и собственную случайную траекторию. Для задачи
+    обнаружения аномалий с хронологическим train/validation/test используйте
+    ``generate_h1_data``.
 
-    EN: Build train/validation/test data for the H9 experiment.
+    train: только нормальные данные;
+    validation/test: содержат аномалии согласно config.
+
+    EN: Build train/validation/test as three independent VAR processes (not a
+    chronological split of one series).
     """
 
     n_channels = int(config["n_channels"])
@@ -318,6 +326,7 @@ validation/test: содержат аномалии согласно config.
         "test": test,
         "n_channels": n_channels,
         "seed": seed,
+        "split_protocol": "independent_var_processes",
     }
 
 
@@ -330,14 +339,26 @@ def generate_block_series(
     phi: float = 0.9,
     group_sizes: Sequence[int] | None = None,
 ) -> dict[str, Any]:
-    """RU: Синтетика с известными корреляционными кластерами (для H1).
+    r"""RU: Синтетика с известными корреляционными кластерами (для H1).
 
     Для каждого кластера \(S_k\) генерируется AR(1)-фактор
     \(Z_{k,t}=\phi Z_{k,t-1}+\eta_{k,t}\), а каналы
     \(X_{i,t}=\sqrt{\rho}Z_{k,t}+\sqrt{1-\rho}\,\varepsilon_{i,t}\).
-    Тогда корреляция внутри кластера примерно \(\rho\), между кластерами — 0.
+    Корреляция внутри кластера в популяции равна \(\rho\), между кластерами — 0.
 
-    EN: Block-correlated synthetic series with known channel groups.
+    Фактор инициализируется как \(Z_{k,0}\sim N(0,1)\), а не стационарно
+    \(N(0,1/(1-\phi^2))\), и затем глобально стандартизуется по сгенерированному
+    ряду. Поэтому эмпирическая корреляция внутри блока не равна \(\rho\)
+    в точности: на коротких рядах отклонение имеет порядок \(O(1/\sqrt{n})\)
+    (выборочный шум и переходный режим в начале), на длинных — сходится к
+    \(\rho\). Это сознательно оставлено без изменения, чтобы не менять
+    значения уже сохранённых прогонов H1; для проверки используется
+    статистический допуск, а не точное равенство.
+
+    EN: Block-correlated synthetic series with known channel groups. The AR(1)
+    factor starts at N(0, 1) (not stationary) and is standardized afterwards;
+    empirical within-block correlation converges to rho with O(1/sqrt(n))
+    finite-sample deviation.
     """
 
     if n_steps < 2:

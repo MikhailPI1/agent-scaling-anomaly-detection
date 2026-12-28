@@ -11,7 +11,12 @@ from pathlib import Path
 
 import numpy as np
 
-from agents.synthetic import generate_h1_data, inject_anomalies
+from agents.synthetic import (
+    generate_block_series,
+    generate_h1_data,
+    generate_h9_independent_data,
+    inject_anomalies,
+)
 from experiments.common import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -118,3 +123,52 @@ def test_unknown_anomaly_type_rejected() -> None:
             assert "Неизвестный тип аномалии" in str(error)
         else:
             raise AssertionError(f"Ожидалась ошибка для {kwargs}")
+
+
+def test_block_series_empirical_within_correlation_tracks_rho() -> None:
+    for n_steps in (300, 3000):
+        block = generate_block_series(
+            n_steps=n_steps,
+            n_channels=8,
+            n_groups=4,
+            seed=11,
+            within_corr=0.8,
+            phi=0.9,
+        )
+        correlation = np.corrcoef(block["x"], rowvar=False)
+        within = [
+            correlation[i, j]
+            for group in block["groups"]
+            for index, i in enumerate(group)
+            for j in group[index + 1 :]
+        ]
+        between = [
+            correlation[i, j]
+            for first_index, first in enumerate(block["groups"])
+            for second in block["groups"][first_index + 1 :]
+            for i in first
+            for j in second
+        ]
+        # Отклонение на коротких рядах — выборочный шум O(1/sqrt(n)),
+        # а не систематическое смещение: среднее по парам близко к rho.
+        assert abs(float(np.mean(within)) - 0.8) < 0.05
+        assert abs(float(np.mean(between))) < 0.1
+
+
+def test_h9_independent_data_protocol_is_explicit() -> None:
+    config = {
+        "n_channels": 3,
+        "n_steps_train": 60,
+        "n_steps_val": 40,
+        "n_steps_test": 40,
+        "anomaly_rate": 0.0,
+        "anomaly_types": (),
+    }
+    data = generate_h9_independent_data(config, seed=0)
+
+    assert data["split_protocol"] == "independent_var_processes"
+    assert data["train"]["x"].shape == (60, 3)
+    assert data["validation"]["x"].shape == (40, 3)
+    assert data["test"]["x"].shape == (40, 3)
+    # Независимые процессы: продолжение train не совпадает с validation.
+    assert not np.allclose(data["validation"]["x"][0], data["train"]["x"][-1])

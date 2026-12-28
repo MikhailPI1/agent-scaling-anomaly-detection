@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from agents.lstm_agent import LSTMAgent
-from agents.synthetic import generate_h9_data
+from agents.synthetic import generate_h9_independent_data
 from evaluation.metrics import select_threshold, summarize
 
 
@@ -31,7 +31,7 @@ def test_h9_smoke() -> None:
         "anomaly_scale": 0.8,
         "anomaly_types": ("point", "contextual", "collective"),
     }
-    data = generate_h9_data(config, seed=0)
+    data = generate_h9_independent_data(config, seed=0)
     agent = LSTMAgent(
         n_channels=config["n_channels"],
         window_size=config["window_size"],
