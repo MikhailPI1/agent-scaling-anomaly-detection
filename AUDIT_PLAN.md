@@ -70,7 +70,14 @@
   `all_kernel_specs()` и шаблонов `scripts/build_article_package.py`;
   добавлен `render_kernel`, перегенерированы metadata CPU-ядер; тест
   `tests/test_article_kernels.py` сверяет все файлы с таблицей.
-- **P2 (A2–A5) — не начаты.**
+- **A2 — выполнено (2026-12-28):** `GroupedRunner.run` разбит на
+  `fit_agents` → `score` → `evaluate` с dataclass-результатами
+  (`FittedAgents`, `ScoredSplit`, `EvaluationResult`), публичный контракт
+  `run`/`GroupedRunResult` сохранён; импорт `LSTMAgent` ленивый, поэтому
+  этапы тестируются на CPU без torch; тесты
+  `tests/test_grouped_runner_split.py` (torch-тесты `test_grouped_runner.py`
+  остаются).
+- **P2 (A3–A5) — не начаты.**
 
 ## Принципы
 

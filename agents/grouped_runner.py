@@ -1,4 +1,4 @@
-"""Grouped runner: \(K\) локальных LSTM-агентов + aggregator.
+r"""Grouped runner: \(K\) локальных LSTM-агентов + aggregator.
 
 Поток:
 
@@ -34,9 +34,39 @@ from agents.aggregator import (
     aggregate_timestep_arrays,
 )
 from agents.budget import BudgetMatcher, BudgetPlan
-from agents.lstm_agent import LSTMAgent
 from agents.selector import Grouping
 from evaluation.metrics import per_type_metrics, select_threshold, summarize
+
+
+@dataclass(frozen=True)
+class FittedAgents:
+    """RU: Обученные агенты и план бюджета для одной группировки."""
+
+    groups: tuple[tuple[int, ...], ...]
+    plan: BudgetPlan
+    agents: tuple[Any, ...]
+    agent_names: tuple[str, ...]
+    parameter_counts: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class ScoredSplit:
+    """RU: Агрегированный score и вклады одного split'а."""
+
+    score: np.ndarray
+    contributions: np.ndarray | None
+    agent_scores: np.ndarray
+
+
+@dataclass(frozen=True)
+class EvaluationResult:
+    """RU: Порог и метрики, посчитанные по готовым score."""
+
+    threshold: float
+    validation_f1: float
+    validation: dict[str, float]
+    test: dict[str, float]
+    test_per_type: dict[str, dict[str, float]] | None
 
 
 @dataclass(frozen=True)
@@ -224,42 +254,45 @@ class GroupedRunner:
             agent_names,
         )
 
-    def run(
+    def _validate_x(
+        self,
+        x: np.ndarray,
+        grouping: Grouping,
+        *,
+        name: str,
+        n_channels: int | None = None,
+    ) -> tuple[np.ndarray, int]:
+        values = np.asarray(x, dtype=np.float64)
+        if values.ndim != 2:
+            raise ValueError(f"{name} должен быть двумерным")
+        actual_channels = int(values.shape[1])
+        if n_channels is None:
+            if grouping.n_channels != actual_channels:
+                raise ValueError(
+                    "grouping.n_channels не совпадает с числом каналов"
+                )
+            if grouping.channel_indices != tuple(range(actual_channels)):
+                raise ValueError(
+                    "Grouping должен покрывать все каналы ровно один раз"
+                )
+            n_channels = actual_channels
+        elif actual_channels != n_channels:
+            raise ValueError("Число каналов в split'ах не совпадает")
+        return values, n_channels
+
+    def fit_agents(
         self,
         grouping: Grouping,
         x_train: np.ndarray,
-        x_validation: np.ndarray,
-        y_validation: np.ndarray,
-        x_test: np.ndarray,
-        y_test: np.ndarray,
-        *,
-        events_test: Sequence[dict[str, Any]] | None = None,
-    ) -> GroupedRunResult:
-        """RU: Обучает K агентов, агрегирует свидетельства и считает метрики."""
+    ) -> FittedAgents:
+        """RU: Планирует бюджет и обучает K агентов на группах каналов."""
 
-        x_train = np.asarray(x_train, dtype=np.float64)
-        x_validation = np.asarray(x_validation, dtype=np.float64)
-        x_test = np.asarray(x_test, dtype=np.float64)
-        y_validation = np.asarray(y_validation)
-        y_test = np.asarray(y_test)
+        from agents.lstm_agent import LSTMAgent
 
-        if x_train.ndim != 2:
-            raise ValueError("x_train должен быть двумерным")
-        if x_validation.ndim != 2 or x_test.ndim != 2:
-            raise ValueError("x_validation/x_test должны быть двумерными")
-        n_channels = int(x_train.shape[1])
-        if grouping.n_channels != n_channels:
-            raise ValueError("grouping.n_channels не совпадает с числом каналов")
-        if grouping.channel_indices != tuple(range(n_channels)):
-            raise ValueError("Grouping должен покрывать все каналы ровно один раз")
-        if x_validation.shape[1] != n_channels or x_test.shape[1] != n_channels:
-            raise ValueError("Число каналов в split'ах не совпадает")
-        if len(y_validation) != len(x_validation):
-            raise ValueError("y_validation не совпадает по длине с x_validation")
-        if len(y_test) != len(x_test):
-            raise ValueError("y_test не совпадает по длине с x_test")
-
-        groups = [tuple(group) for group in grouping.groups]
+        x_train, n_channels = self._validate_x(
+            x_train, grouping, name="x_train"
+        )
+        groups = tuple(tuple(group) for group in grouping.groups)
         channel_counts = [len(group) for group in groups]
         if self.target_parameters is not None:
             plan = self.budget_matcher.plan(channel_counts, self.target_parameters)
@@ -271,7 +304,7 @@ class GroupedRunner:
         else:
             plan = self.budget_matcher.plan_fixed(channel_counts, self.hidden_dim)
 
-        agents: list[LSTMAgent] = []
+        agents: list[Any] = []
         agent_names: list[str] = []
         parameter_counts: list[int] = []
         for agent_index, group in enumerate(groups):
@@ -300,40 +333,121 @@ class GroupedRunner:
                 "parameter_count() не совпал с BudgetPlan: "
                 f"{parameter_counts} != {plan.parameter_counts}"
             )
+        return FittedAgents(
+            groups=groups,
+            plan=plan,
+            agents=tuple(agents),
+            agent_names=tuple(agent_names),
+            parameter_counts=tuple(parameter_counts),
+        )
 
-        validation_scores = [
-            agent.score_series(x_validation[:, list(group)])
-            for agent, group in zip(agents, groups)
+    def score(self, fitted: FittedAgents, x: np.ndarray) -> ScoredSplit:
+        """RU: Считает локальные score агентов и агрегирует их на split'е."""
+
+        n_channels = sum(len(group) for group in fitted.groups)
+        values = np.asarray(x, dtype=np.float64)
+        if values.ndim != 2:
+            raise ValueError("x должен быть двумерным")
+        if values.shape[1] != n_channels:
+            raise ValueError("Число каналов в split'ах не совпадает")
+        local_scores = [
+            agent.score_series(values[:, list(group)])
+            for agent, group in zip(fitted.agents, fitted.groups)
         ]
-        test_scores = [
-            agent.score_series(x_test[:, list(group)])
-            for agent, group in zip(agents, groups)
-        ]
-        score_validation, contributions_validation = self._aggregate(
-            validation_scores,
-            groups,
+        aggregated, contributions = self._aggregate(
+            local_scores,
+            fitted.groups,
             n_channels,
-            agent_names,
+            fitted.agent_names,
         )
-        score_test, contributions_test = self._aggregate(
-            test_scores,
-            groups,
-            n_channels,
-            agent_names,
+        agent_scores = np.vstack([entry["score"] for entry in local_scores])
+        return ScoredSplit(
+            score=aggregated,
+            contributions=contributions,
+            agent_scores=agent_scores,
         )
 
-        agent_scores_validation = np.vstack(
-            [entry["score"] for entry in validation_scores]
-        )
-        agent_scores_test = np.vstack([entry["score"] for entry in test_scores])
+    def evaluate(
+        self,
+        y_validation: np.ndarray,
+        score_validation: np.ndarray,
+        y_test: np.ndarray,
+        score_test: np.ndarray,
+        *,
+        events_test: Sequence[dict[str, Any]] | None = None,
+    ) -> EvaluationResult:
+        """RU: Подбирает порог на validation и считает метрики на test."""
 
+        y_validation = np.asarray(y_validation)
+        y_test = np.asarray(y_test)
+        score_validation = np.asarray(score_validation)
+        score_test = np.asarray(score_test)
+        if len(y_validation) != len(score_validation):
+            raise ValueError("y_validation не совпадает по длине со score")
+        if len(y_test) != len(score_test):
+            raise ValueError("y_test не совпадает по длине со score")
         threshold, validation_f1 = select_threshold(y_validation, score_validation)
-        validation_metrics = summarize(y_validation, score_validation, threshold)
+        validation_metrics = summarize(
+            y_validation, score_validation, threshold
+        )
         test_metrics = summarize(y_test, score_test, threshold)
         test_per_type = (
             per_type_metrics(score_test, list(events_test))
             if events_test is not None
             else None
+        )
+        return EvaluationResult(
+            threshold=float(threshold),
+            validation_f1=float(validation_f1),
+            validation=validation_metrics,
+            test=test_metrics,
+            test_per_type=test_per_type,
+        )
+
+    def run(
+        self,
+        grouping: Grouping,
+        x_train: np.ndarray,
+        x_validation: np.ndarray,
+        y_validation: np.ndarray,
+        x_test: np.ndarray,
+        y_test: np.ndarray,
+        *,
+        events_test: Sequence[dict[str, Any]] | None = None,
+    ) -> GroupedRunResult:
+        """RU: Обучает K агентов, агрегирует свидетельства и считает метрики."""
+
+        x_train, n_channels = self._validate_x(
+            x_train, grouping, name="x_train"
+        )
+        x_validation, _ = self._validate_x(
+            x_validation,
+            grouping,
+            name="x_validation",
+            n_channels=n_channels,
+        )
+        x_test, _ = self._validate_x(
+            x_test,
+            grouping,
+            name="x_test",
+            n_channels=n_channels,
+        )
+        y_validation = np.asarray(y_validation)
+        y_test = np.asarray(y_test)
+        if len(y_validation) != len(x_validation):
+            raise ValueError("y_validation не совпадает по длине с x_validation")
+        if len(y_test) != len(x_test):
+            raise ValueError("y_test не совпадает по длине с x_test")
+
+        fitted = self.fit_agents(grouping, x_train)
+        validation_scored = self.score(fitted, x_validation)
+        test_scored = self.score(fitted, x_test)
+        evaluated = self.evaluate(
+            y_validation,
+            validation_scored.score,
+            y_test,
+            test_scored.score,
+            events_test=events_test,
         )
 
         metadata = {
@@ -347,28 +461,34 @@ class GroupedRunner:
             "aggregator": self.aggregator.name,
             "seed": self.seed,
             "n_channels": n_channels,
-            "n_agents": len(agents),
-            "allocation": plan.allocation,
+            "n_agents": len(fitted.agents),
+            "allocation": fitted.plan.allocation,
             "target_parameters": self.target_parameters,
         }
         return GroupedRunResult(
             grouping=grouping,
-            budget=plan,
-            threshold=float(threshold),
-            validation_f1=float(validation_f1),
-            validation=validation_metrics,
-            test=test_metrics,
-            test_per_type=test_per_type,
-            agent_names=tuple(agent_names),
-            agent_parameter_counts=tuple(parameter_counts),
-            score_validation=score_validation,
-            score_test=score_test,
-            contributions_validation=contributions_validation,
-            contributions_test=contributions_test,
-            agent_scores_validation=agent_scores_validation,
-            agent_scores_test=agent_scores_test,
+            budget=fitted.plan,
+            threshold=evaluated.threshold,
+            validation_f1=evaluated.validation_f1,
+            validation=evaluated.validation,
+            test=evaluated.test,
+            test_per_type=evaluated.test_per_type,
+            agent_names=fitted.agent_names,
+            agent_parameter_counts=fitted.parameter_counts,
+            score_validation=validation_scored.score,
+            score_test=test_scored.score,
+            contributions_validation=validation_scored.contributions,
+            contributions_test=test_scored.contributions,
+            agent_scores_validation=validation_scored.agent_scores,
+            agent_scores_test=test_scored.agent_scores,
             metadata=metadata,
         )
 
 
-__all__ = ["GroupedRunResult", "GroupedRunner"]
+__all__ = [
+    "EvaluationResult",
+    "FittedAgents",
+    "GroupedRunResult",
+    "GroupedRunner",
+    "ScoredSplit",
+]
