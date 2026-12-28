@@ -26,9 +26,14 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from agents.aggregator import Aggregator, MaxAggregator, MeanAggregator
+from agents.aggregator import (
+    Aggregator,
+    MaxAggregator,
+    MeanAggregator,
+    aggregate_fast_arrays,
+    aggregate_timestep_arrays,
+)
 from agents.budget import BudgetMatcher, BudgetPlan
-from agents.contracts import AgentResponse, AgentStatus
 from agents.lstm_agent import LSTMAgent
 from agents.selector import Grouping
 from evaluation.metrics import per_type_metrics, select_threshold, summarize
@@ -198,57 +203,9 @@ class GroupedRunner:
     ) -> tuple[np.ndarray, np.ndarray | None]:
         """RU: Векторизованная mean/max агрегация непересекающихся групп."""
 
-        lengths = {np.asarray(item["score"]).size for item in score_dicts}
-        if len(lengths) != 1:
-            raise ValueError("Все агенты должны давать score одинаковой длины")
-        n_steps = lengths.pop()
-        local_scores = np.vstack(
-            [np.asarray(item["score"], dtype=float).ravel() for item in score_dicts]
+        return aggregate_fast_arrays(
+            self.aggregator, score_dicts, groups, n_channels
         )
-        if local_scores.shape != (len(score_dicts), n_steps):
-            raise ValueError("score должен быть одномерным рядом длины n_steps")
-        finite = np.isfinite(local_scores)
-
-        contributions = np.full((n_steps, n_channels), np.nan, dtype=float)
-        local_contributions: list[np.ndarray | None] = []
-        for item, group in zip(score_dicts, groups):
-            values = np.asarray(item["contributions"], dtype=float)
-            local_contributions.append(
-                values if values.shape == (n_steps, len(group)) else None
-            )
-
-        if isinstance(self.aggregator, MaxAggregator):
-            masked = np.where(finite, local_scores, -np.inf)
-            winner = np.argmax(masked, axis=0)
-            rows = np.arange(n_steps)
-            has = finite.any(axis=0)
-            score = np.full(n_steps, np.nan, dtype=float)
-            score[has] = local_scores[winner[has], rows[has]]
-            for agent_index, group in enumerate(groups):
-                values = local_contributions[agent_index]
-                if values is None:
-                    continue
-                mask = has & (winner == agent_index)
-                if mask.any():
-                    block = contributions[mask]
-                    block[:, list(group)] = values[mask]
-                    contributions[mask] = block
-        else:
-            counts = finite.sum(axis=0)
-            score = np.full(n_steps, np.nan, dtype=float)
-            present = counts > 0
-            score[present] = (
-                np.where(finite, local_scores, 0.0).sum(axis=0)[present]
-                / counts[present]
-            )
-            for agent_index, group in enumerate(groups):
-                values = local_contributions[agent_index]
-                if values is None:
-                    continue
-                contributions[:, list(group)] = values
-
-        has_contributions = bool(np.isfinite(contributions).any())
-        return score, contributions if has_contributions else None
 
     def _aggregate_by_timestep(
         self,
@@ -259,50 +216,13 @@ class GroupedRunner:
     ) -> tuple[np.ndarray, np.ndarray | None]:
         """RU: Построчная агрегация через `Aggregator` (кастомные стратегии)."""
 
-        lengths = {len(item["score"]) for item in score_dicts}
-        if len(lengths) != 1:
-            raise ValueError("Все агенты должны давать score одинаковой длины")
-        n_steps = lengths.pop()
-        score = np.full(n_steps, np.nan, dtype=np.float64)
-        contributions = np.full((n_steps, n_channels), np.nan, dtype=np.float64)
-
-        for timestep in range(n_steps):
-            responses: list[AgentResponse] = []
-            response_groups: list[Sequence[int]] = []
-            for agent_index, (scores, group) in enumerate(zip(score_dicts, groups)):
-                value = float(scores["score"][timestep])
-                if not np.isfinite(value):
-                    continue
-                confidence = float(scores["confidence"][timestep])
-                if not np.isfinite(confidence):
-                    confidence = float("nan")
-                agent_contributions = scores["contributions"][timestep]
-                responses.append(
-                    AgentResponse(
-                        agent=agent_names[agent_index],
-                        status=AgentStatus.OK,
-                        score=value,
-                        confidence=confidence,
-                        contributions=np.asarray(
-                            agent_contributions,
-                            dtype=float,
-                        ).ravel(),
-                    )
-                )
-                response_groups.append(group)
-
-            aggregated = self.aggregator.aggregate(
-                responses,
-                channel_groups=response_groups,
-                n_channels=n_channels,
-            )
-            if aggregated.score is not None:
-                score[timestep] = float(aggregated.score)
-            if aggregated.contributions is not None:
-                contributions[timestep] = aggregated.contributions
-
-        has_contributions = bool(np.isfinite(contributions).any())
-        return score, contributions if has_contributions else None
+        return aggregate_timestep_arrays(
+            self.aggregator,
+            score_dicts,
+            groups,
+            n_channels,
+            agent_names,
+        )
 
     def run(
         self,

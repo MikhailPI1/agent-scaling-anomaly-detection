@@ -10,6 +10,8 @@ from agents.aggregator import (
     AggregationResult,
     MaxAggregator,
     MeanAggregator,
+    aggregate_fast_arrays,
+    aggregate_timestep_arrays,
     make_aggregator,
 )
 from agents.contracts import AgentResponse, AgentStatus
@@ -214,6 +216,69 @@ def test_result_to_dict_for_abstain() -> None:
     assert result.status is AgentStatus.ABSTAIN
     assert result.to_dict()["score"] is None
     assert result.to_dict()["contributions"] is None
+
+
+def test_fast_and_timestep_aggregation_match_with_nans() -> None:
+    groups = [[0, 1], [2], [3, 4]]
+    n_channels = 5
+    names = ["agent0", "agent1", "agent2"]
+    rng = np.random.default_rng(4)
+    for aggregator_cls in (MeanAggregator, MaxAggregator):
+        for _ in range(5):
+            n_steps = 15
+            local_scores = []
+            local_contributions = []
+            confidences = []
+            for group in groups:
+                scores = rng.normal(size=n_steps)
+                scores[rng.random(n_steps) < 0.25] = np.nan
+                contributions = rng.normal(size=(n_steps, len(group)))
+                contributions[rng.random(contributions.shape) < 0.2] = np.nan
+                confidence = rng.random(n_steps)
+                confidence[rng.random(n_steps) < 0.2] = np.nan
+                local_scores.append(scores)
+                local_contributions.append(contributions)
+                confidences.append(confidence)
+            # Полностью невалидный момент времени.
+            for scores in local_scores:
+                scores[0] = np.nan
+
+            score_dicts = [
+                {
+                    "score": local_scores[index],
+                    "contributions": local_contributions[index],
+                    "confidence": confidences[index],
+                }
+                for index in range(len(groups))
+            ]
+            aggregator = aggregator_cls()
+            fast_score, fast_contrib = aggregate_fast_arrays(
+                aggregator, score_dicts, groups, n_channels
+            )
+            ref_score, ref_contrib = aggregate_timestep_arrays(
+                aggregator, score_dicts, groups, n_channels, names
+            )
+
+            assert np.allclose(fast_score, ref_score, equal_nan=True)
+            if ref_contrib is None:
+                assert fast_contrib is None
+            else:
+                assert fast_contrib is not None
+                assert np.allclose(fast_contrib, ref_contrib, equal_nan=True)
+
+
+def test_fast_aggregation_rejects_custom_aggregator() -> None:
+    try:
+        aggregate_fast_arrays(
+            object(),  # type: ignore[arg-type]
+            [{"score": np.array([1.0]), "contributions": np.array([[1.0]])}],
+            [[0]],
+            1,
+        )
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("Ожидалась TypeError для нестандартного агрегатора")
 
 
 def _run_all() -> None:
