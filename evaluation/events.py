@@ -225,42 +225,64 @@ def event_prf(
     }
 
 
+def match_events_overlap(
+    predicted: Sequence[Interval],
+    true: Sequence[Interval],
+) -> list[tuple[int, int]]:
+    """Максимальное паросочетание один-к-одному при любом пересечении.
+
+    Возвращает пары ``(pred_index, true_index)``. Алгоритм Куна не зависит
+    от порядка интервалов и даёт максимальное число найденных событий.
+    """
+    n_true = len(true)
+    if n_true == 0 or not predicted:
+        return []
+    adjacency: list[list[int]] = []
+    for pred_start, pred_stop in predicted:
+        neighbours = []
+        for true_index, (true_start, true_stop) in enumerate(true):
+            if pred_start < true_stop and true_start < pred_stop:
+                neighbours.append(true_index)
+        adjacency.append(neighbours)
+
+    match_true = [-1] * n_true
+    match_pred = [-1] * len(predicted)
+
+    def try_assign(pred_index: int, visited: list[bool]) -> bool:
+        for true_index in adjacency[pred_index]:
+            if visited[true_index]:
+                continue
+            visited[true_index] = True
+            if match_true[true_index] == -1 or try_assign(
+                match_true[true_index], visited
+            ):
+                match_true[true_index] = pred_index
+                match_pred[pred_index] = true_index
+                return True
+        return False
+
+    for pred_index in range(len(predicted)):
+        try_assign(pred_index, [False] * n_true)
+
+    return [
+        (pred_index, true_index)
+        for pred_index, true_index in enumerate(match_pred)
+        if true_index != -1
+    ]
+
+
 def event_prf_overlap(
     predicted: Sequence[Interval],
     true: Sequence[Interval],
 ) -> dict[str, float]:
-    """Старая метрика: событие найдено при любом пересечении интервалов."""
+    """Overlap-метрика: событие найдено при любом пересечении интервалов.
 
-    if not true:
-        return {
-            "event_precision": 0.0,
-            "event_recall": 0.0,
-            "event_f1": 0.0,
-            "n_pred_events": float(len(predicted)),
-            "n_true_events": 0.0,
-            "n_matched": 0.0,
-        }
-    if not predicted:
-        return {
-            "event_precision": 0.0,
-            "event_recall": 0.0,
-            "event_f1": 0.0,
-            "n_pred_events": 0.0,
-            "n_true_events": float(len(true)),
-            "n_matched": 0.0,
-        }
-    used_true: set[int] = set()
-    matched = 0
-    for pred_start, pred_stop in predicted:
-        for true_index, (true_start, true_stop) in enumerate(true):
-            if true_index in used_true:
-                continue
-            if pred_start < true_stop and true_start < pred_stop:
-                used_true.add(true_index)
-                matched += 1
-                break
-    precision = matched / max(len(predicted), 1)
-    recall = matched / max(len(true), 1)
+    Сопоставление — максимальное паросочетание (``match_events_overlap``),
+    поэтому результат не зависит от порядка событий.
+    """
+    matched = len(match_events_overlap(predicted, true))
+    precision = matched / max(len(predicted), 1) if true else 0.0
+    recall = matched / max(len(true), 1) if predicted else 0.0
     f1 = 2.0 * precision * recall / max(precision + recall, 1e-9)
     return {
         "event_precision": float(precision),
@@ -321,6 +343,7 @@ __all__ = [
     "interval_iou",
     "mask_to_events",
     "match_events",
+    "match_events_overlap",
     "merge_gaps",
     "postprocess_mask",
     "predicted_events",

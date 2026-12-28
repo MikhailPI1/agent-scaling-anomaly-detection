@@ -80,6 +80,31 @@ def test_event_prf_iou_and_overlap() -> None:
     assert overlap["event_precision"] == 1.0
 
 
+def test_event_overlap_matching_is_order_invariant() -> None:
+    true = [(0, 10), (7, 20)]
+    predicted = [(6, 8), (1, 3)]
+
+    forward = event_prf_overlap(predicted, true)
+    backward = event_prf_overlap(list(reversed(predicted)), true)
+
+    assert forward["n_matched"] == 2.0
+    assert backward == forward
+    assert forward["event_recall"] == 1.0
+    assert forward["event_precision"] == 1.0
+
+
+def test_event_prf_overlap_edge_cases() -> None:
+    empty_true = event_prf_overlap([(0, 2)], [])
+    assert empty_true["event_precision"] == 0.0
+    assert empty_true["event_recall"] == 0.0
+    assert empty_true["n_matched"] == 0.0
+
+    empty_pred = event_prf_overlap([], [(0, 2)])
+    assert empty_pred["n_pred_events"] == 0.0
+    assert empty_pred["n_true_events"] == 1.0
+    assert empty_pred["event_f1"] == 0.0
+
+
 def test_alarm_rate() -> None:
     events = [(0, 2), (10, 12)]
     assert abs(alarm_rate_per_1000(events, 2000) - 1.0) < 1e-9

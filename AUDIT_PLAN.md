@@ -25,7 +25,14 @@
   `evaluation.metrics`; `bh_adjust` берётся из `evaluation.stats`; дубли
   `paired/load_rows/mean_std` в analysis-скриптах удалены; тесты в
   `tests/test_article_analysis_common.py`.
-- **P1 (M2–M7), P2 — не начаты.**
+- **M2 — выполнено (2026-12-28):** `threshold_for_alarm_budget` сохраняет
+  временную ось при NaN и считает rate от полной длины; `select_threshold`
+  использует линейный по уникальным порогам алгоритм и детерминированный
+  tie-break в пользу наибольшего порога; `event_f1` делегирует в единую
+  overlap-семантику `event_prf_overlap` с максимальным паросочетанием
+  (`match_events_overlap`), независимым от порядка событий; добавлены тесты
+  на NaN/пустые входы/равенство F1.
+- **P1 (M3–M7), P2 — не начаты.**
 
 ## Принципы
 

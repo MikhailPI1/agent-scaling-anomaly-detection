@@ -7,6 +7,8 @@ from typing import Any
 import numpy as np
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 
+from evaluation.events import event_prf_overlap
+
 
 def _valid_arrays(
     y_true: np.ndarray,
@@ -105,21 +107,40 @@ def select_threshold(
 ) -> tuple[float, float]:
     """RU: Подбирает порог по validation по максимуму F1.
 
-    EN: Select the F1-optimal threshold on validation data.
+    Среди порогов с одинаковым максимальным F1 выбирается наибольший
+    (консервативный tie-break: меньше предсказанных тревог). Если
+    положительных меток нет, возвращается максимальный балл и F1 = 0.
+    Нефинитные score отбрасываются вместе с метками; пустой вход даёт NaN.
+
+    EN: Select the F1-optimal threshold on validation data; ties are resolved
+    towards the highest threshold.
     """
 
     y_true, y_score = _valid_arrays(y_true, y_score)
     if len(y_true) == 0:
         return float("nan"), float("nan")
 
-    candidates = np.unique(y_score)
-    best_threshold = float(candidates[0])
-    best_f1 = -1.0
+    positive = y_true == 1
+    total_pos = int(positive.sum())
+    if total_pos == 0:
+        return float(np.max(y_score)), 0.0
 
-    for threshold in candidates:
-        predictions = (y_score >= threshold).astype(np.int8)
-        score = f1_score(y_true, predictions, zero_division=0)
-        if score > best_f1:
+    order = np.argsort(y_score, kind="mergesort")
+    sorted_scores = y_score[order]
+    sorted_positive = positive[order].astype(np.int64)
+    unique_scores, first_indices = np.unique(sorted_scores, return_index=True)
+    cumulative_positive = np.concatenate(([0], np.cumsum(sorted_positive)))
+    n_points = int(sorted_scores.size)
+
+    best_threshold = float(unique_scores[-1])
+    best_f1 = -1.0
+    for threshold, first_index in zip(unique_scores, first_indices):
+        first = int(first_index)
+        predicted = n_points - first
+        tp = total_pos - int(cumulative_positive[first])
+        denominator = predicted + total_pos
+        score = (2.0 * tp / denominator) if denominator > 0 else 0.0
+        if score >= best_f1:
             best_f1 = float(score)
             best_threshold = float(threshold)
 
@@ -173,39 +194,27 @@ def event_f1(
     y_score: np.ndarray,
     threshold: float,
 ) -> dict[str, float]:
-    """RU: Событийный F1: предсказанные интервалы сопоставляются с истинными.
+    """RU: Событийный F1 по пересечению интервалов (overlap-вариант).
 
-Сопоставление жадное: событие считается найденным, если интервалы
-пересекаются. Это простая версия; для отчёта можно ужесточить IoU.
+    Делегирует в ``evaluation.events.event_prf_overlap``: это единая
+    семантика «событие найдено при любом пересечении» с максимальным
+    паросочетанием, не зависящим от порядка интервалов. Для строгого
+    сопоставления по IoU используйте ``evaluation.events.event_prf``.
 
-    EN: Compute event-level precision, recall, and F1.
+    EN: Event-level precision/recall/F1 under any-overlap matching; delegates
+    to ``evaluation.events.event_prf_overlap``.
     """
 
     y_true, y_score = _valid_arrays(y_true, y_score)
     true_intervals = _to_intervals(y_true > 0)
     pred_intervals = _to_intervals(y_score >= threshold)
-
-    used_true: set[int] = set()
-    matched = 0
-    for pred_start, pred_stop in pred_intervals:
-        for index, (true_start, true_stop) in enumerate(true_intervals):
-            if index in used_true:
-                continue
-            if pred_start < true_stop and true_start < pred_stop:
-                used_true.add(index)
-                matched += 1
-                break
-
-    precision = matched / max(len(pred_intervals), 1)
-    recall = matched / max(len(true_intervals), 1)
-    f1 = 2 * precision * recall / max(precision + recall, 1e-9)
-
+    metrics = event_prf_overlap(pred_intervals, true_intervals)
     return {
-        "event_precision": float(precision),
-        "event_recall": float(recall),
-        "event_f1": float(f1),
-        "n_true_events": float(len(true_intervals)),
-        "n_pred_events": float(len(pred_intervals)),
+        "event_precision": float(metrics["event_precision"]),
+        "event_recall": float(metrics["event_recall"]),
+        "event_f1": float(metrics["event_f1"]),
+        "n_true_events": float(metrics["n_true_events"]),
+        "n_pred_events": float(metrics["n_pred_events"]),
     }
 
 
@@ -292,26 +301,33 @@ def threshold_for_alarm_budget(
 ) -> tuple[float, float]:
     """RU: максимальный порог, при котором число тревог не превышает бюджет.
 
-    Тревога — предсказанный интервал. Возвращает (порог, тревог на 1000 точек).
+    Тревога — предсказанный интервал. NaN-точки остаются на временной оси
+    (разрывают интервал и не считаются тревогами), а частота тревог
+    считается от полной длины ряда. Возвращает (порог, тревог на 1000 точек).
     """
-    y_score = np.asarray(y_score)
-    finite = y_score[np.isfinite(y_score)]
-    if len(finite) == 0:
+    y_score = np.asarray(y_score, dtype=float)
+    n_points = int(y_score.size)
+    if n_points == 0:
         return float("nan"), float("nan")
-    allowed = max(0, int(round(budget_per_1000 * len(finite) / 1000.0)))
+    finite_values = y_score[np.isfinite(y_score)]
+    if finite_values.size == 0:
+        return float("nan"), float("nan")
+    allowed = max(0, int(round(budget_per_1000 * n_points / 1000.0)))
     if allowed == 0:
         return float("inf"), 0.0
-    candidates = np.unique(finite)[::-1]
+    candidates = np.unique(finite_values)[::-1]
     best_threshold = float("inf")
     for threshold in candidates:
-        alarms = len(_to_intervals(finite >= threshold))
+        mask = np.isfinite(y_score) & (y_score >= threshold)
+        alarms = len(_to_intervals(mask))
         if alarms <= allowed:
             best_threshold = float(threshold)
             break
     if not np.isfinite(best_threshold):
         return float("inf"), 0.0
-    alarms = len(_to_intervals(finite >= best_threshold))
-    rate = 1000.0 * alarms / len(finite)
+    mask = np.isfinite(y_score) & (y_score >= best_threshold)
+    alarms = len(_to_intervals(mask))
+    rate = 1000.0 * alarms / n_points
     return best_threshold, float(rate)
 
 
