@@ -65,7 +65,12 @@
   терминология PR-AUC без слагаемого существования и overlap-матчинга.
   Тесты: `tests/test_analyze_article.py`, обновлён
   `tests/test_analyze_stage_a.py`.
-- **P2 (A1–A5) — не начаты.**
+- **A1 — выполнено (2026-12-28):** все 35 Kaggle-ядер (включая
+  CPU-ядра baselines/LSTM-time и дубль R7) генерируются из единой таблицы
+  `all_kernel_specs()` и шаблонов `scripts/build_article_package.py`;
+  добавлен `render_kernel`, перегенерированы metadata CPU-ядер; тест
+  `tests/test_article_kernels.py` сверяет все файлы с таблицей.
+- **P2 (A2–A5) — не начаты.**
 
 ## Принципы
 

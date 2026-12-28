@@ -542,6 +542,159 @@ if __name__ == "__main__":
     main()
 '''
 
+BASELINES_CPU_TEMPLATE = '''"""Ядро Каггл (процессор): внешние опорные модели для статьи."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+INPUT = Path("/kaggle/input/diplom-code")
+WORK = Path("/kaggle/working/diplom")
+OUT = Path("/kaggle/working/results/article/baselines")
+
+
+def prepare_workdir() -> None:
+    shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    candidates = [INPUT, *sorted(Path("/kaggle/input").glob("*"))]
+    for candidate in candidates:
+        if (candidate / "agents").is_dir():
+            print("project root", candidate, flush=True)
+            shutil.copytree(candidate, WORK, dirs_exist_ok=True)
+            return
+    for agents in Path("/kaggle/input").rglob("agents"):
+        if agents.is_dir():
+            print("project root", agents.parent, flush=True)
+            shutil.copytree(agents.parent, WORK, dirs_exist_ok=True)
+            return
+    raise FileNotFoundError("diplom-code not found in /kaggle/input")
+
+
+def main() -> None:
+    prepare_workdir()
+    OUT.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(WORK)
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["OMP_NUM_THREADS"] = "1"
+    env["MKL_NUM_THREADS"] = "1"
+
+    command = [
+        sys.executable,
+        "-m",
+        "experiments.article.run_baselines",
+        "--cells",
+        "e1a_kc2,e1b_kc4,e1c_kc8",
+        "--seeds",
+        "0-9",
+        "--output",
+        str(OUT / "baselines.json"),
+        "--markdown",
+        str(OUT / "baselines.md"),
+    ]
+    print("RUN", " ".join(command), flush=True)
+    started = time.time()
+    subprocess.run(command, cwd=WORK, env=env, check=True)
+    print(f"DONE baselines in {(time.time() - started) / 60:.1f} min", flush=True)
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+LSTM_TIME_CPU_TEMPLATE = '''"""Ядро Каггл (процессор): замер времени вывода нашего метода."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+INPUT = Path("/kaggle/input/diplom-code")
+WORK = Path("/kaggle/working/diplom")
+OUT = Path("/kaggle/working/results/article")
+
+
+def prepare_workdir() -> None:
+    shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    candidates = [INPUT, *sorted(Path("/kaggle/input").glob("*"))]
+    for candidate in candidates:
+        if (candidate / "agents").is_dir():
+            shutil.copytree(candidate, WORK, dirs_exist_ok=True)
+            return
+    for agents in Path("/kaggle/input").rglob("agents"):
+        if agents.is_dir():
+            shutil.copytree(agents.parent, WORK, dirs_exist_ok=True)
+            return
+    raise FileNotFoundError("diplom-code not found in /kaggle/input")
+
+
+def main() -> None:
+    prepare_workdir()
+    OUT.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(WORK)
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["OMP_NUM_THREADS"] = "1"
+    env["MKL_NUM_THREADS"] = "1"
+    command = [sys.executable, "-m", "experiments.article.measure_lstm_time"]
+    print("RUN", " ".join(command), flush=True)
+    started = time.time()
+    subprocess.run(command, cwd=WORK, env=env, check=True)
+    print(f"DONE in {(time.time() - started) / 60:.1f} min", flush=True)
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+CPU_KERNEL_SPECS = [
+    {
+        "slug": "article-baselines-cpu",
+        "title": "Article baselines CPU",
+        "kind": "baselines_cpu",
+        "enable_gpu": False,
+    },
+    {
+        "slug": "article-lstm-time-cpu",
+        "title": "Article LSTM time CPU",
+        "kind": "lstm_time_cpu",
+        "enable_gpu": False,
+    },
+]
+
+R7_KERNEL_SPECS = [
+    {
+        "slug": "article-r7-full-window",
+        "title": "Article R7 Full Window",
+        "kind": "r7_full_window",
+    },
+    {
+        "slug": "article-r7-full-window-ccm",
+        "title": "Article R7 Full Window CCM",
+        "kind": "r7_full_window",
+    },
+]
+
+TUNE_KERNEL_SPECS = [
+    {
+        "slug": "article-q7-ccm-tune",
+        "title": "Article Q7 CCM Tune",
+        "kind": "q7_ccm_tune",
+    },
+]
+
 METADATA_TEMPLATE = {
     "id": "",
     "title": "",
@@ -559,55 +712,66 @@ METADATA_TEMPLATE = {
 }
 
 
+def all_kernel_specs() -> list[dict]:
+    """Единая таблица всех Kaggle-ядер (код, metadata и режим запуска)."""
+
+    return [
+        *KERNEL_SPECS,
+        *STAGE_A_SPECS,
+        *R1_SPECS,
+        *S2_SPECS,
+        *Q6_SPECS,
+        *LATENT_SPECS,
+        *CPU_KERNEL_SPECS,
+        *R7_KERNEL_SPECS,
+        *TUNE_KERNEL_SPECS,
+    ]
+
+
+def render_kernel(spec: dict) -> tuple[str, str]:
+    """RU: Возвращает (main.py, kernel-metadata.json) для спецификации ядра."""
+
+    kind = spec.get("kind", "h10")
+    if kind in ("h10",):
+        main_code = MAIN_TEMPLATE.format(
+            cell=spec["cell"],
+            title=spec["title"],
+            config=spec["config"],
+            seeds=spec["seeds"],
+            epochs=repr(spec["epochs"]),
+        )
+    elif kind == "baselines_cpu":
+        main_code = BASELINES_CPU_TEMPLATE
+    elif kind == "lstm_time_cpu":
+        main_code = LSTM_TIME_CPU_TEMPLATE
+    elif kind == "r7_full_window":
+        main_code = R7_MAIN_TEMPLATE
+    elif kind == "q7_ccm_tune":
+        main_code = TUNE_MAIN_TEMPLATE
+    else:
+        raise ValueError(f"Неизвестный тип Kaggle-ядра: {kind!r}")
+
+    metadata = dict(METADATA_TEMPLATE)
+    metadata["id"] = f"{USER}/{spec['slug']}"
+    metadata["title"] = spec["title"]
+    if spec.get("enable_gpu") is False:
+        metadata["enable_gpu"] = "false"
+        metadata.pop("machine_shape", None)
+    return main_code, json.dumps(metadata, ensure_ascii=False, indent=2)
+
+
 def build_kernels() -> None:
     KERNELS_DIR.mkdir(parents=True, exist_ok=True)
-    for spec in [*KERNEL_SPECS, *STAGE_A_SPECS, *R1_SPECS, *S2_SPECS, *Q6_SPECS, *LATENT_SPECS]:
+    for spec in all_kernel_specs():
         folder = KERNELS_DIR / spec["slug"]
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "main.py").write_text(
-            MAIN_TEMPLATE.format(
-                cell=spec["cell"],
-                title=spec["title"],
-                config=spec["config"],
-                seeds=spec["seeds"],
-                epochs=repr(spec["epochs"]),
-            ),
-            encoding="utf-8",
-        )
-        metadata = dict(METADATA_TEMPLATE)
-        metadata["id"] = f"{USER}/{spec['slug']}"
-        metadata["title"] = spec["title"]
+        main_code, metadata_json = render_kernel(spec)
+        (folder / "main.py").write_text(main_code, encoding="utf-8")
         (folder / "kernel-metadata.json").write_text(
-            json.dumps(metadata, ensure_ascii=False, indent=2),
+            metadata_json,
             encoding="utf-8",
         )
         print(f"kernel: {folder}")
-
-    r7_slug = "article-r7-full-window-ccm"
-    folder = KERNELS_DIR / r7_slug
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "main.py").write_text(R7_MAIN_TEMPLATE, encoding="utf-8")
-    metadata = dict(METADATA_TEMPLATE)
-    metadata["id"] = f"{USER}/{r7_slug}"
-    metadata["title"] = "Article R7 Full Window CCM"
-    (folder / "kernel-metadata.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    print(f"kernel: {folder}")
-
-    tune_slug = "article-q7-ccm-tune"
-    folder = KERNELS_DIR / tune_slug
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "main.py").write_text(TUNE_MAIN_TEMPLATE, encoding="utf-8")
-    metadata = dict(METADATA_TEMPLATE)
-    metadata["id"] = f"{USER}/{tune_slug}"
-    metadata["title"] = "Article Q7 CCM Tune"
-    (folder / "kernel-metadata.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    print(f"kernel: {folder}")
 
 
 def main() -> None:

@@ -7,7 +7,9 @@
   "is_private": "true",
   "enable_gpu": "false",
   "enable_internet": "false",
-  "dataset_sources": ["mikhailpi1/diplom-code"],
+  "dataset_sources": [
+    "mikhailpi1/diplom-code"
+  ],
   "competition_sources": [],
   "kernel_sources": [],
   "model_sources": []
