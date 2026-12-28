@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -151,8 +152,11 @@ class LSTMAgent(BaseAgent):
             device or ("cuda" if torch.cuda.is_available() else "cpu")
         )
 
-        torch.manual_seed(seed)
+        random.seed(seed)
         np.random.seed(seed)
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
         self.model = LSTMAutoencoder(
             input_dim=n_channels,
             hidden_dim=hidden_dim,
@@ -162,6 +166,7 @@ class LSTMAgent(BaseAgent):
         self.mean: np.ndarray | None = None
         self.std: np.ndarray | None = None
         self.history = TrainHistory(loss=[])
+        self._optimizer: torch.optim.Optimizer | None = None
 
     # ------------------------------------------------------------------
     # Обучение
@@ -195,7 +200,15 @@ class LSTMAgent(BaseAgent):
             batch_size=batch_size,
             shuffle=True,
         )
-        optimizer = torch.optim.Adam(self.model.parameters(), lr=lr or self.lr)
+        target_lr = float(lr if lr is not None else self.lr)
+        if self._optimizer is None:
+            self._optimizer = torch.optim.Adam(
+                self.model.parameters(), lr=target_lr
+            )
+        else:
+            for group in self._optimizer.param_groups:
+                group["lr"] = target_lr
+        optimizer = self._optimizer
         loss_fn = nn.MSELoss()
 
         self.model.train()
@@ -234,6 +247,7 @@ another. `_train_epochs` keeps an already-set scaler.
 
         EN: Fit the agent on normal training data.
         """
+        self._optimizer = None
         self._train_epochs(x_train, epochs=epochs, batch_size=batch_size)
 
     def finetune(
@@ -245,7 +259,12 @@ another. `_train_epochs` keeps an already-set scaler.
     ) -> None:
         """RU: Дообучает агента на validation-данных.
 
-        EN: Fine-tune the agent on validation data.
+        Состояние Adam сохраняется между вызовами (если оно уже есть):
+        меняется только learning rate в param_groups. Это продолжение
+        оптимизации, а не перезапуск с нулевыми моментами.
+
+        EN: Fine-tune the agent on validation data while preserving the
+        existing Adam state (only the learning rate is updated).
         """
         self._train_epochs(
             x_validation,
@@ -412,9 +431,10 @@ score_aggregation="max" — максимум по покрывающим окн�
                 "score_aggregation": self.score_aggregation,
             },
             "state_dict": self.model.state_dict(),
-            "mean": self.mean,
-            "std": self.std,
-            "loss": self.history.loss,
+            "mean": None if self.mean is None else self.mean.tolist(),
+            "std": None if self.std is None else self.std.tolist(),
+            "loss": list(self.history.loss),
+            "format_version": 2,
         }
         torch.save(payload, path)
 
@@ -424,14 +444,24 @@ score_aggregation="max" — максимум по покрывающим окн�
         path: str | Path,
         device: str | None = None,
     ) -> "LSTMAgent":
-        """RU: Загружает агента с диска.
+        """RU: Загружает агента с диска безопасно (`weights_only=True`).
 
-        EN: Load an agent from disk.
+        Чекпоинты содержат только примитивы, списки, скалярные значения и
+        `state_dict` тензоров; scaler сериализуется списками. Старые
+        чекпоинты со встроенными numpy-массивами этим загрузчиком не
+        поддерживаются — их надо пересохранить текущим кодом.
+
+        EN: Load an agent from disk with `weights_only=True`; only tensors
+        and primitive containers are stored.
         """
-        payload = torch.load(path, map_location=device, weights_only=False)
+        payload = torch.load(path, map_location=device, weights_only=True)
+        if not isinstance(payload, dict) or "config" not in payload:
+            raise ValueError(f"Некорректный чекпоинт агента: {path}")
         agent = cls(**payload["config"], device=device)
         agent.model.load_state_dict(payload["state_dict"])
-        agent.mean = payload["mean"]
-        agent.std = payload["std"]
+        mean = payload.get("mean")
+        std = payload.get("std")
+        agent.mean = None if mean is None else np.asarray(mean, dtype=np.float32)
+        agent.std = None if std is None else np.asarray(std, dtype=np.float32)
         agent.history = TrainHistory(loss=list(payload.get("loss", [])))
         return agent
