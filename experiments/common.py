@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
@@ -16,6 +17,77 @@ import yaml
 
 if TYPE_CHECKING:
     from agents.grouped_runner import GroupedRunner
+
+
+_RUNSTORE_SCHEMA_VERSION = 1
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_CODE_FINGERPRINT_FILES = (
+    "agents/aggregator.py",
+    "agents/budget.py",
+    "agents/contracts.py",
+    "agents/data.py",
+    "agents/grouped_runner.py",
+    "agents/lstm_agent.py",
+    "agents/selector.py",
+    "agents/synthetic.py",
+    "evaluation/events.py",
+    "evaluation/metrics.py",
+    "evaluation/stats.py",
+    "experiments/common.py",
+)
+
+
+def canonical_json(payload: Any) -> str:
+    """RU: Каноническая JSON-сериализация для хэшей и идентификаторов."""
+
+    return json.dumps(
+        payload,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+
+
+def config_fingerprint(
+    config: dict[str, Any],
+    *,
+    n_random_draws: int,
+    k_grid: Sequence[int] | None = None,
+) -> str:
+    """RU: SHA-256 от конфига и параметров запуска (без путей и времени)."""
+
+    payload = {
+        "config": config,
+        "n_random_draws": int(n_random_draws),
+        "k_grid": None if k_grid is None else [int(item) for item in k_grid],
+    }
+    return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+
+
+def code_fingerprint(paths: Sequence[str | Path] | None = None) -> str:
+    """RU: SHA-256 исходников, влияющих на результат обучения/оценки.
+
+    По умолчанию хэширует фиксированный набор модулей репозитория. Пути
+    передаются только для тестов; содержимое файлов смешивается с относительным
+    путём, поэтому переименование модуля тоже меняет отпечаток.
+    """
+
+    if paths is None:
+        resolved = [(_REPOSITORY_ROOT / item) for item in _CODE_FINGERPRINT_FILES]
+        labelled = list(zip(_CODE_FINGERPRINT_FILES, resolved))
+    else:
+        labelled = [
+            (Path(item).as_posix(), Path(item).resolve()) for item in paths
+        ]
+
+    digest = hashlib.sha256()
+    for label, path in labelled:
+        digest.update(label.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 def parse_seeds(value: str | None) -> list[int] | None:
@@ -94,6 +166,10 @@ class RunStore:
     """RU: Накопитель строк результата с checkpoint после каждого прогона.
 
     Ключ строки: (seed, k, strategy, draw); для H1 `k=0`.
+
+    В манифесте сохраняются хэши конфига и кода, а также ``run_id``. При
+    ``append=True`` существующий файл должен иметь тот же манифест: старые
+    строки от другого конфига/версии кода молча не смешиваются с новыми.
     """
 
     def __init__(
@@ -110,10 +186,47 @@ class RunStore:
         self.config = config
         self.n_random_draws = int(n_random_draws)
         self.k_grid = list(k_grid) if k_grid is not None else None
+        self.config_hash = config_fingerprint(
+            config,
+            n_random_draws=self.n_random_draws,
+            k_grid=self.k_grid,
+        )
+        self.code_hash = code_fingerprint()
+        manifest_core = {
+            "schema_version": _RUNSTORE_SCHEMA_VERSION,
+            "config_hash": self.config_hash,
+            "code_hash": self.code_hash,
+            "n_random_draws": self.n_random_draws,
+            "k_grid": self.k_grid,
+        }
+        self.run_id = hashlib.sha256(
+            canonical_json(manifest_core).encode("utf-8")
+        ).hexdigest()
+        self.manifest = {**manifest_core, "run_id": self.run_id}
 
         if append and self.output.exists():
             payload = json.loads(self.output.read_text(encoding="utf-8"))
-            self.rows: list[dict[str, Any]] = list(payload.get("results", []))
+            if not isinstance(payload, dict):
+                raise RuntimeError(
+                    f"RunStore: файл {self.output} повреждён (ожидался JSON-объект)"
+                )
+            existing_manifest = payload.get("manifest")
+            if not isinstance(existing_manifest, dict):
+                raise RuntimeError(
+                    f"RunStore: файл {self.output} создан без манифеста "
+                    f"(legacy-формат); append запрещён, чтобы не смешивать "
+                    f"результаты с новым run_id={self.run_id}. "
+                    "Запустите без --append или укажите новый --output."
+                )
+            if existing_manifest != self.manifest:
+                raise RuntimeError(
+                    f"RunStore: несовместимый манифест в {self.output}: "
+                    f"existing run_id={existing_manifest.get('run_id')!r}, "
+                    f"new run_id={self.run_id!r}. Конфиг или код изменились; "
+                    "append запрещён. Запустите без --append или укажите "
+                    "новый --output."
+                )
+            self.rows = list(payload.get("results", []))
             existing = [int(item) for item in payload.get("seeds", [])]
             self.seeds = sorted(set(existing) | {int(seed) for seed in seeds})
         else:
@@ -152,6 +265,7 @@ class RunStore:
 
     def save(self) -> None:
         payload: dict[str, Any] = {
+            "manifest": self.manifest,
             "config": self.config,
             "seeds": sorted(
                 {int(row["seed"]) for row in self.rows} | set(self.seeds)
@@ -169,6 +283,8 @@ __all__ = [
     "RunStore",
     "atomic_write_json",
     "build_runner",
+    "code_fingerprint",
+    "config_fingerprint",
     "format_value",
     "load_config",
     "parse_seeds",
