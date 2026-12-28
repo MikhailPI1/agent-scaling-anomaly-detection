@@ -6,7 +6,7 @@
 
 - `article_tex/article.pdf` — собранная версия статьи (12 страниц).
 - `article_tex/article.tex` — исходник статьи.
-- `article_tex/article_short.pdf` — краткая версия (6 страниц) с основными результатами по вопросам ревьюера.
+- `article_tex/article_short.pdf` — краткая версия (8 страниц) с основными результатами по вопросам ревьюера.
 - `article_tex/article_short.tex` — исходник краткой версии.
 - `article_tex/mjest_ru.cls` — класс журнала.
 - `article_tex/references.bib` — библиография.
