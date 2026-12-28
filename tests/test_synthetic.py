@@ -67,3 +67,54 @@ def test_event_quotas_respected() -> None:
     assert int(labels.sum()) == sum(
         int(event["stop"]) - int(event["start"]) for event in events
     )
+
+
+def test_collective_requires_three_channels() -> None:
+    x = np.zeros((200, 2), dtype=float)
+    try:
+        inject_anomalies(
+            x,
+            np.random.default_rng(0),
+            anomaly_rate=0.05,
+            anomaly_types=("collective",),
+        )
+    except ValueError as error:
+        assert "минимум 3 канала" in str(error)
+    else:
+        raise AssertionError("Ожидалась ошибка для collective при n_channels=2")
+
+
+def test_event_quotas_raise_when_not_fit() -> None:
+    x = np.zeros((120, 4), dtype=float)
+    try:
+        inject_anomalies(
+            x,
+            np.random.default_rng(1),
+            anomaly_rate=0.0,
+            anomaly_types=(),
+            event_quotas={"point": 8, "contextual": 8, "collective": 8},
+        )
+    except RuntimeError as error:
+        assert "Не удалось разместить" in str(error)
+        assert "contextual" in str(error)
+    else:
+        raise AssertionError("Ожидалась ошибка при неразмещаемых квотах")
+
+
+def test_unknown_anomaly_type_rejected() -> None:
+    x = np.zeros((100, 4), dtype=float)
+    for kwargs in (
+        {"anomaly_types": ("mystery",)},
+        {"anomaly_types": (), "event_quotas": {"mystery": 1}},
+    ):
+        try:
+            inject_anomalies(
+                x,
+                np.random.default_rng(0),
+                anomaly_rate=0.05,
+                **kwargs,
+            )
+        except ValueError as error:
+            assert "Неизвестный тип аномалии" in str(error)
+        else:
+            raise AssertionError(f"Ожидалась ошибка для {kwargs}")

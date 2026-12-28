@@ -65,6 +65,9 @@ channel_std: если задан, амплитуда считается от н�
 иначе — от самого split'а.
 event_quotas: если задан, вместо Bernoulli-ставки аномалий добавляется
 заданное число событий каждого типа (используется для сбалансированного Q6).
+Если какую-то квоту не удалось разместить, выбрасывается RuntimeError;
+collective-аномалии требуют минимум 3 канала. В обычном режиме
+target_points — ориентир: последнее событие может слегка его превысить.
 
     EN: Inject point, contextual, and collective anomalies.
     """
@@ -74,6 +77,24 @@ event_quotas: если задан, вместо Bernoulli-ставки аном�
     labels = np.zeros(n_steps, dtype=np.int8)
     events: list[dict[str, Any]] = []
     types = list(anomaly_types)
+    allowed_types = ("point", "contextual", "collective")
+    unknown = sorted({str(kind) for kind in types if kind not in allowed_types})
+    if unknown:
+        raise ValueError(f"Неизвестный тип аномалии: {unknown[0]!r}")
+    if event_quotas is not None:
+        unknown = sorted(
+            {str(kind) for kind in event_quotas if kind not in allowed_types}
+        )
+        if unknown:
+            raise ValueError(f"Неизвестный тип аномалии: {unknown[0]!r}")
+    requested = set(types)
+    if event_quotas is not None:
+        requested.update(str(kind) for kind in event_quotas)
+    if "collective" in requested and n_channels < 3:
+        raise ValueError(
+            "Коллективная аномалия требует минимум 3 канала, "
+            f"получено {n_channels}"
+        )
 
     if event_quotas is None and (anomaly_rate <= 0.0 or not types):
         return x, labels, events
@@ -141,15 +162,29 @@ event_quotas: если задан, вместо Bernoulli-ставки аном�
 
     if event_quotas is not None:
         kinds: list[str] = []
+        normalized_quotas: dict[str, int] = {}
         for kind, count in event_quotas.items():
-            if kind not in ("point", "contextual", "collective"):
-                raise ValueError(f"Неизвестный тип аномалии: {kind!r}")
-            kinds.extend([str(kind)] * int(count))
+            count_int = int(count)
+            if count_int < 0:
+                raise ValueError(
+                    f"Квота для {kind!r} должна быть неотрицательной: {count}"
+                )
+            normalized_quotas[str(kind)] = count_int
+            kinds.extend([str(kind)] * count_int)
         rng.shuffle(kinds)
+        failed = 0
         for kind in kinds:
-            # если места не хватило, честно пропускаем событие;
-            # при штатных длинах ряда квоты размещаются полностью
-            _inject_one(kind)
+            if not _inject_one(kind):
+                failed += 1
+        if failed:
+            actual: dict[str, int] = {}
+            for event in events:
+                actual[event["type"]] = actual.get(event["type"], 0) + 1
+            raise RuntimeError(
+                "Не удалось разместить все запрошенные аномалии: "
+                f"запрошено {normalized_quotas}, размещено {actual}, "
+                f"не размещено {failed}"
+            )
         return x, labels, events
 
     target_points = max(1, int(anomaly_rate * n_steps))
