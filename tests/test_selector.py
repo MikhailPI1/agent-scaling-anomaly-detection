@@ -18,6 +18,7 @@ from agents.selector import (
     preserved_correlation,
     random_groups,
     random_groups_with_sizes,
+    group_pair_probability,
     total_pair_correlation,
 )
 from agents.synthetic import generate_block_series
@@ -81,6 +82,37 @@ def test_p_k_values() -> None:
     assert p_k(8, 8) == 0.0
     assert abs(p_k(8, 4) - 1.0 / 7.0) < 1e-12
     assert abs(p_k(8, 2) - 3.0 / 7.0) < 1e-12
+
+
+def test_group_pair_probability_unequal_sizes() -> None:
+    assert abs(group_pair_probability(((0, 1, 2), (3, 4, 5), (6,), (7,))) - 6.0 / 28.0) < 1e-12
+    assert abs(group_pair_probability(((0, 1, 2), (3, 4, 5), (6, 7))) - 0.25) < 1e-12
+    assert abs(group_pair_probability(random_groups(8, 4, seed=0)) - 1.0 / 7.0) < 1e-12
+    assert group_pair_probability(((0, 1, 2, 3, 4, 5, 6, 7),)) == 1.0
+    assert group_pair_probability(tuple((i,) for i in range(8))) == 0.0
+    # Инвариантность к порядку групп и каналов.
+    assert group_pair_probability(((7,), (6,), (3, 4, 5), (0, 1, 2))) == group_pair_probability(
+        ((0, 1, 2), (3, 4, 5), (6,), (7,))
+    )
+
+
+def test_expected_random_preserved_uses_actual_group_sizes() -> None:
+    data = generate_block_series(
+        n_steps=1500,
+        n_channels=8,
+        n_groups=4,
+        seed=9,
+        within_corr=0.8,
+        group_sizes=[1, 1, 3, 3],
+    )
+    selector = ChannelSelector().fit(data["x"])
+    corr = selector.select(4, strategy="corr_clusters")
+    sized = selector.select(4, strategy="random_groups_sized", seed=3)
+    assert sorted(sized.sizes) == [1, 1, 3, 3]
+    assert abs(sized.p_k - 6.0 / 28.0) < 1e-12
+    assert abs(sized.expected_random_preserved - sized.p_k * sized.total_correlation) < 1e-9
+    if sorted(corr.sizes) == [1, 1, 3, 3]:
+        assert abs(corr.p_k - 6.0 / 28.0) < 1e-12
 
 
 def test_preserved_correlation_and_expectation() -> None:

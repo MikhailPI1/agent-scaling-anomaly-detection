@@ -64,7 +64,10 @@ def correlation_matrix(x: np.ndarray) -> np.ndarray:
 def p_k(n_channels: int, n_groups: int) -> float:
     """RU: Вероятность, что случайная пара попадёт в одну группу.
 
-    \(p_K=(D-K)/(K(D-1))\) для равномерного разбиения на K групп.
+    \(p_K=(D-K)/(K(D-1))\) — частный случай формулы
+    :func:`group_pair_probability` для **равных** размеров групп
+    (\(D\) делится на \(K\) без остатка). Для неравных групп используйте
+    :func:`group_pair_probability`.
     """
 
     if n_channels < 2:
@@ -78,6 +81,27 @@ def p_k(n_channels: int, n_groups: int) -> float:
     if n_groups == n_channels:
         return 0.0
     return (n_channels - n_groups) / (n_groups * (n_channels - 1))
+
+
+def group_pair_probability(groups: Iterable[Iterable[int]]) -> float:
+    """RU: Вероятность, что случайная пара каналов попадёт в одну группу.
+
+    Для размеров групп \(n_1,\dots,n_K\) и \(D=\sum_k n_k\):
+    \(p(g)=\sum_k n_k(n_k-1)/(D(D-1))\).
+    Формула ``p_k`` — её частный случай при равных \(n_k\).
+    """
+
+    sizes = [len(tuple(group)) for group in groups]
+    n_channels = sum(sizes)
+    if n_channels < 2:
+        if len(sizes) == 1:
+            return 1.0
+        raise ValueError("Для n_channels < 2 допустима только одна группа")
+    if any(size < 1 for size in sizes):
+        raise ValueError("Пустая группа недопустима")
+    return float(sum(size * (size - 1) for size in sizes)) / float(
+        n_channels * (n_channels - 1)
+    )
 
 
 def total_pair_correlation(corr: np.ndarray) -> float:
@@ -429,7 +453,7 @@ class ChannelSelector:
         groups = _normalize_groups(groups, n_channels)
         preserved = preserved_correlation(corr, groups)
         total = total_pair_correlation(corr)
-        probability = p_k(n_channels, len(groups))
+        probability = group_pair_probability(groups)
         metadata = {
             "distance": "1 - |rho|",
             "linkage": "greedy_max_delta_R(g)",
