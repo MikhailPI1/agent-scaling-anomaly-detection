@@ -19,7 +19,6 @@ import numpy as np
 from agents.synthetic import generate_h1_data
 from evaluation.metrics import (
     detection_delay,
-    range_pr_auc,
     select_threshold,
     summarize,
     threshold_for_alarm_budget,

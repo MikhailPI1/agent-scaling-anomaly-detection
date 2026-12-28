@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.stats import wilcoxon
 
 from agents.synthetic import generate_h1_data
 from evaluation.metrics import range_pr_auc

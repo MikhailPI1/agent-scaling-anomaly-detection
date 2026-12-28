@@ -7,7 +7,6 @@ import json
 import numpy as np
 
 from agents.aggregator import (
-    AggregationResult,
     MaxAggregator,
     MeanAggregator,
     aggregate_fast_arrays,

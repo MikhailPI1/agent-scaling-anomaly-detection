@@ -9,7 +9,6 @@ import numpy as np
 from sklearn.metrics import adjusted_rand_score
 
 from agents.selector import (
-    ChannelSelector,
     correlation_matrix,
     greedy_corr_groups,
     preserved_correlation,

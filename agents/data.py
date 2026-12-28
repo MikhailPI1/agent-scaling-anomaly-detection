@@ -11,7 +11,7 @@ train/validation/test, обрезая события по границам split
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable
 
 import numpy as np
 

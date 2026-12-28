@@ -1,4 +1,4 @@
-"""Selector групп каналов по корреляции.
+r"""Selector групп каналов по корреляции.
 
 Математическая база (H1):
 - \(\\rho_{ij}\) — Pearson correlation каналов на train;
@@ -62,7 +62,7 @@ def correlation_matrix(x: np.ndarray) -> np.ndarray:
 
 
 def p_k(n_channels: int, n_groups: int) -> float:
-    """RU: Вероятность, что случайная пара попадёт в одну группу.
+    r"""RU: Вероятность, что случайная пара попадёт в одну группу.
 
     \(p_K=(D-K)/(K(D-1))\) — частный случай формулы
     :func:`group_pair_probability` для **равных** размеров групп
@@ -84,7 +84,7 @@ def p_k(n_channels: int, n_groups: int) -> float:
 
 
 def group_pair_probability(groups: Iterable[Iterable[int]]) -> float:
-    """RU: Вероятность, что случайная пара каналов попадёт в одну группу.
+    r"""RU: Вероятность, что случайная пара каналов попадёт в одну группу.
 
     Для размеров групп \(n_1,\dots,n_K\) и \(D=\sum_k n_k\):
     \(p(g)=\sum_k n_k(n_k-1)/(D(D-1))\).
@@ -105,7 +105,7 @@ def group_pair_probability(groups: Iterable[Iterable[int]]) -> float:
 
 
 def total_pair_correlation(corr: np.ndarray) -> float:
-    """RU: \(R_{\text{total}}=\sum_{i<j}\rho_{ij}^2\)."""
+    r"""RU: \(R_{\text{total}}=\sum_{i<j}\rho_{ij}^2\)."""
 
     corr = np.asarray(corr, dtype=np.float64)
     if corr.ndim != 2 or corr.shape[0] != corr.shape[1]:
@@ -117,7 +117,7 @@ def preserved_correlation(
     corr: np.ndarray,
     groups: Iterable[Iterable[int]],
 ) -> float:
-    """RU: \(R(g)=\sum_k\sum_{i<j\in S_k}\rho_{ij}^2\)."""
+    r"""RU: \(R(g)=\sum_k\sum_{i<j\in S_k}\rho_{ij}^2\)."""
 
     corr = np.asarray(corr, dtype=np.float64)
     total = 0.0
@@ -232,7 +232,7 @@ def greedy_corr_groups(
     corr: np.ndarray,
     n_groups: int,
 ) -> tuple[tuple[int, ...], ...]:
-    """RU: Жадное слияние кластеров, максимизирующее прирост R(g).
+    r"""RU: Жадное слияние кластеров, максимизирующее прирост R(g).
 
     На каждом шаге сливаются две группы с максимальной суммой
     \(\rho_{ij}^2\) между ними. Это детерминированная агломеративная
@@ -394,7 +394,7 @@ class ChannelSelector:
         strategy: Strategy = "corr_clusters",
         seed: int = 0,
     ) -> Grouping:
-        """RU: Строит разбиение каналов выбранной стратегией.
+        r"""RU: Строит разбиение каналов выбранной стратегией.
 
         `corr_clusters` — жадная агломерация по \(R(g)\);
         `random_groups` — случайное равномерное разбиение;

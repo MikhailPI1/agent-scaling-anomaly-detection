@@ -1,4 +1,4 @@
-"""Общая парная статистика для H9/H1/H4/H8.
+r"""Общая парная статистика для H9/H1/H4/H8.
 
 Функции не знают про конкретный эксперимент: на вход идут два массива
 значений по seed (или другой единице усреднения).
@@ -130,7 +130,7 @@ def bh_adjust(p_values: list[float] | np.ndarray) -> np.ndarray:
 
 
 def paired_effect_size_dz(x: np.ndarray, y: np.ndarray) -> float:
-    """RU: \(d_z=\overline{x-y}/s_{x-y}\)."""
+    r"""RU: \(d_z=\overline{x-y}/s_{x-y}\)."""
 
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)

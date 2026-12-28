@@ -88,7 +88,13 @@
   синтетикой, квотами Q6, `p_k`/`p(g)`, статистикой, манифестом `RunStore`
   и генерацией всех 35 Kaggle-ядер; тест атомарной записи добавлен в
   `tests/test_common.py`.
-- **P2 (A5) — не начата.**
+- **A5 — выполнено (2026-12-28):** удалены неиспользуемые импорты в
+  `agents/data.py`, `agents/lstm_agent.py`, analysis-скриптах и тестах;
+  docstring'и с LaTeX-формулами переведены в raw-строки (0 SyntaxWarning /
+  DeprecationWarning при компиляции); `_overlap` удалена ещё в C2.
+- **Все пункты P0, P1 и P2 закрыты.** Локально доступны CPU-тесты
+  (`101 passed, 1 skipped`); torch-зависимые тесты и `CCM-TAD/tests` идут в
+  CI-job `torch-tests` (в текущем окружении torch не установлен).
 
 ## Принципы
 
