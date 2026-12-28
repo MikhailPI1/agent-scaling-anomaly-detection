@@ -77,7 +77,11 @@
   этапы тестируются на CPU без torch; тесты
   `tests/test_grouped_runner_split.py` (torch-тесты `test_grouped_runner.py`
   остаются).
-- **P2 (A3–A5) — не начаты.**
+- **A3 — выполнено (2026-12-28):** добавлен GitHub Actions workflow
+  `.github/workflows/ci.yml`: job `cpu-tests` без torch (100 тестов, 1 skip
+  локально) и job `torch-tests` с полным `pytest tests` и
+  `pytest CCM-TAD/tests`; тесты events/регрессий C1–C3 уже в наборе.
+- **P2 (A4–A5) — не начаты.**
 
 ## Принципы
 
