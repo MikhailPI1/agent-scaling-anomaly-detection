@@ -14,80 +14,14 @@ from typing import Any
 import numpy as np
 
 from agents.synthetic import generate_h1_data
-from evaluation.stats import bootstrap_ci
+from evaluation.metrics import range_pr_auc, select_threshold
+from experiments.article._common import (
+    load_rows,
+    masked_type_ap,
+    mean_std,
+    paired_difference_stats,
+)
 from experiments.common import load_config
-
-
-def fast_range_pr_auc(
-    y_true: np.ndarray,
-    y_score: np.ndarray,
-    max_thresholds: int = 200,
-) -> float:
-    """Векторизованный аналог evaluation.metrics.range_pr_auc."""
-    y_true_arr = np.asarray(y_true)
-    y_score_arr = np.asarray(y_score, dtype=float)
-    finite = np.isfinite(y_score_arr)
-    positive = y_true_arr[finite] > 0
-    scores = y_score_arr[finite]
-    if scores.size == 0 or not positive.any():
-        return float("nan")
-    thresholds = np.unique(
-        np.quantile(scores, np.linspace(0.0, 1.0, max_thresholds))
-    )[::-1]
-    total_true = float(positive.sum())
-    previous_recall = 0.0
-    area = 0.0
-    for threshold in thresholds:
-        predicted = scores >= threshold
-        total_pred = float(predicted.sum())
-        tp = float(np.sum(predicted & positive))
-        recall = tp / total_true
-        if recall > previous_recall:
-            precision = tp / total_pred if total_pred > 0 else 0.0
-            area += (recall - previous_recall) * precision
-            previous_recall = recall
-    return float(area)
-
-
-def fast_select_threshold(
-    y_true: np.ndarray,
-    y_score: np.ndarray,
-) -> tuple[float, float]:
-    """Векторизованный подбор порога по максимальному F1 на validation."""
-    labels = np.asarray(y_true).astype(np.int8)
-    scores = np.asarray(y_score, dtype=float)
-    finite = np.isfinite(scores)
-    labels = labels[finite]
-    scores = scores[finite]
-    if labels.size == 0:
-        return float("nan"), float("nan")
-    total_pos = int(labels.sum())
-    if total_pos == 0:
-        return float(scores.max()), 0.0
-    order = np.argsort(-scores, kind="mergesort")
-    sorted_scores = scores[order]
-    sorted_labels = labels[order]
-    group_ends = np.r_[
-        np.where(np.diff(sorted_scores) != 0)[0],
-        sorted_scores.size - 1,
-    ]
-    tp_cumulative = np.cumsum(sorted_labels)
-    best_f1 = -1.0
-    best_threshold = float(sorted_scores[0])
-    for end in group_ends:
-        tp = int(tp_cumulative[end])
-        predicted = int(end + 1)
-        precision = tp / predicted if predicted else 0.0
-        recall = tp / total_pos
-        f1 = (
-            2.0 * precision * recall / (precision + recall)
-            if precision + recall > 0
-            else 0.0
-        )
-        if f1 > best_f1:
-            best_f1 = float(f1)
-            best_threshold = float(sorted_scores[end])
-    return best_threshold, best_f1
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGE_A = ROOT / "results" / "article" / "stage_a" / "metrics_all.json"
@@ -120,10 +54,6 @@ KC = {
     "r2_e3b_random": 4,
 }
 TYPES = ("point", "contextual", "collective")
-
-
-def load_rows(path: Path) -> list[dict[str, Any]]:
-    return list(json.loads(path.read_text(encoding="utf-8")).get("results", []))
 
 
 def score_path(row: dict[str, Any]) -> Path:
@@ -209,27 +139,27 @@ def evaluate_schemes(
     for name, weight in weights.items():
         score_val = weighted_score(agent_val, weight)
         score_test = weighted_score(agent_test, weight)
-        threshold, _ = fast_select_threshold(y_val, score_val)
+        threshold, _ = select_threshold(y_val, score_val)
         result[name] = {
-            "range_auprc": fast_range_pr_auc(y_test, score_test),
+            "range_auprc": range_pr_auc(y_test, score_test),
             "threshold": float(threshold),
             "score_test": score_test,
             "score_validation": score_val,
         }
     score_val = weighted_score(agent_val, weights["channel_weighted"], calibration=cal)
     score_test = weighted_score(agent_test, weights["channel_weighted"], calibration=cal)
-    threshold, _ = fast_select_threshold(y_val, score_val)
+    threshold, _ = select_threshold(y_val, score_val)
     result["channel_weighted_calibrated"] = {
-        "range_auprc": fast_range_pr_auc(y_test, score_test),
+        "range_auprc": range_pr_auc(y_test, score_test),
         "threshold": float(threshold),
         "score_test": score_test,
         "score_validation": score_val,
     }
     score_val = weighted_score(agent_val, weights["agent_mean"], calibration=cal)
     score_test = weighted_score(agent_test, weights["agent_mean"], calibration=cal)
-    threshold, _ = fast_select_threshold(y_val, score_val)
+    threshold, _ = select_threshold(y_val, score_val)
     result["agent_mean_calibrated"] = {
-        "range_auprc": fast_range_pr_auc(y_test, score_test),
+        "range_auprc": range_pr_auc(y_test, score_test),
         "threshold": float(threshold),
     }
     # sanity check against stored equal-agent score
@@ -240,35 +170,12 @@ def evaluate_schemes(
     return result
 
 
-def masked_type_event_auprc(
-    y_score: np.ndarray,
-    events: list[dict[str, Any]],
-    kind: str,
-) -> float:
-    y_score = np.asarray(y_score, dtype=float)
-    n_steps = len(y_score)
-    covered = np.zeros(n_steps, dtype=bool)
-    positives = np.zeros(n_steps, dtype=bool)
-    for event in events:
-        start = max(int(event["start"]), 0)
-        stop = min(int(event["stop"]), n_steps)
-        if stop <= start:
-            continue
-        covered[start:stop] = True
-        if str(event.get("type")) == kind:
-            positives[start:stop] = True
-    selected = (positives | ~covered) & np.isfinite(y_score)
-    if not positives[selected].any():
-        return float("nan")
-    return fast_range_pr_auc(positives[selected], y_score[selected])
-
-
 def per_type_event_metrics(
     y_score: np.ndarray,
     events: list[dict[str, Any]],
 ) -> dict[str, float]:
     values = {
-        kind: masked_type_event_auprc(y_score, events, kind)
+        kind: masked_type_ap(y_score, events, kind)
         for kind in TYPES
     }
     finite = [value for value in values.values() if np.isfinite(value)]
@@ -289,14 +196,6 @@ def event_counts(events: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     return result
 
 
-def mean_std(values: list[float]) -> tuple[float, float]:
-    array = np.asarray([v for v in values if np.isfinite(v)], dtype=float)
-    if array.size == 0:
-        return float("nan"), float("nan")
-    std = float(array.std(ddof=1)) if array.size > 1 else 0.0
-    return float(array.mean()), std
-
-
 def best_k_from_means(by_k: dict[str, dict[str, Any]]) -> dict[str, Any]:
     finite = {int(k): v["mean"] for k, v in by_k.items() if np.isfinite(v["mean"])}
     if not finite:
@@ -311,25 +210,13 @@ def best_k_from_means(by_k: dict[str, dict[str, Any]]) -> dict[str, Any]:
 
 
 def paired_wilcoxon(left: list[float], right: list[float]) -> dict[str, Any]:
-    from scipy.stats import wilcoxon
-
-    diffs = np.asarray(left, dtype=float) - np.asarray(right, dtype=float)
-    diffs = diffs[np.isfinite(diffs)]
-    if diffs.size == 0:
-        return {"n": 0, "mean_difference": float("nan"), "ci95": [float("nan")] * 2, "p": float("nan")}
-    if np.all(np.abs(diffs) < 1e-15):
-        p = 1.0
-    else:
-        try:
-            p = float(wilcoxon(diffs).pvalue)
-        except ValueError:
-            p = float("nan")
-    ci = bootstrap_ci(diffs, n_boot=2000, seed=42)
+    """Совместимая обёртка: исторические имена ключей отчёта Stage B."""
+    stats = paired_difference_stats(left, right, n_boot=2000, seed=42, atol=1e-15)
     return {
-        "n": int(diffs.size),
-        "mean_difference": float(diffs.mean()),
-        "ci95": [float(ci[0]), float(ci[1])],
-        "p": p,
+        "n": stats["n"],
+        "mean_difference": stats["delta"],
+        "ci95": stats["ci95"],
+        "p": stats["p"],
     }
 
 

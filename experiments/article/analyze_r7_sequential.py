@@ -15,8 +15,8 @@ import numpy as np
 from scipy.stats import wilcoxon
 
 from agents.synthetic import generate_h1_data
-from evaluation.stats import bootstrap_ci
-from experiments.article.analyze_r1_mechanism import fast_range_pr_auc
+from evaluation.metrics import range_pr_auc
+from experiments.article._common import paired_difference_stats
 from experiments.common import load_config
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -82,24 +82,7 @@ def sequential_score(
 
 
 def paired(left: list[float], right: list[float]) -> dict[str, Any]:
-    d = np.asarray(left, dtype=float) - np.asarray(right, dtype=float)
-    d = d[np.isfinite(d)]
-    if d.size == 0:
-        return {"n": 0, "delta": float("nan"), "ci95": [float("nan")] * 2, "p": float("nan")}
-    if np.all(np.abs(d) < 1e-12):
-        p = 1.0
-    else:
-        try:
-            p = float(wilcoxon(d).pvalue)
-        except ValueError:
-            p = float("nan")
-    ci = bootstrap_ci(d, n_boot=2000, seed=77)
-    return {
-        "n": int(d.size),
-        "delta": float(d.mean()),
-        "ci95": [float(ci[0]), float(ci[1])],
-        "p": p,
-    }
+    return paired_difference_stats(left, right, n_boot=2000, seed=77, atol=1e-12)
 
 
 def main() -> None:
@@ -139,13 +122,13 @@ def main() -> None:
             best_val_q = -np.inf
             for alpha in ALPHAS:
                 s_val = sequential_score(val_scores, val_sorted, alpha)
-                q_val = fast_range_pr_auc(y_val, s_val)
+                q_val = range_pr_auc(y_val, s_val)
                 if np.isfinite(q_val) and q_val > best_val_q:
                     best_val_q = q_val
                     best_alpha = alpha
             s_test = sequential_score(test_scores, val_sorted, best_alpha)
-            raw_q = fast_range_pr_auc(y_test, test_scores)
-            seq_q = fast_range_pr_auc(y_test, s_test)
+            raw_q = range_pr_auc(y_test, test_scores)
+            seq_q = range_pr_auc(y_test, s_test)
             kgawb_row = next(
                 row for row in main_rows
                 if row.get("cell") == cell

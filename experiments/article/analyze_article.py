@@ -23,6 +23,7 @@ import numpy as np
 from scipy.stats import wilcoxon
 
 from evaluation.metrics import range_pr_auc
+from evaluation.stats import bh_adjust
 from experiments.common import load_config
 from agents.synthetic import generate_h1_data
 
@@ -41,19 +42,6 @@ CELL_CONFIG = {
     "e3a_unequal": "configs/article/e3a_unequal.yaml",
     "e3b_unequal": "configs/article/e3b_unequal.yaml",
 }
-
-
-def bh_adjust(p_values: list[float]) -> list[float]:
-    """RU: поправка Бенджамини–Хохберга."""
-    n = len(p_values)
-    order = sorted(range(n), key=lambda i: p_values[i])
-    adjusted = [1.0] * n
-    running = 1.0
-    for rank, index in enumerate(reversed(order), start=1):
-        value = p_values[index]
-        running = min(running, value * n / (n - rank + 1))
-        adjusted[index] = min(1.0, running)
-    return adjusted
 
 
 def q_by_k(rows: list[dict], metric: str, cell: str) -> dict[int, list[float]]:
@@ -138,7 +126,7 @@ def paired_tests(
         )
     adjusted = bh_adjust([test["p_raw"] for test in tests])
     for test, value in zip(tests, adjusted):
-        test["p_bh"] = value
+        test["p_bh"] = float(value)
     return {"reference_k": reference_k, "tests": tests}
 
 

@@ -12,9 +12,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.stats import wilcoxon
 
-from evaluation.stats import bootstrap_ci
+from experiments.article._common import paired_difference_stats
 
 ROOT = Path(__file__).resolve().parents[2]
 TUNE_METRICS = ROOT / "results" / "article" / "q7_ccm_tuning" / "metrics_all.json"
@@ -26,29 +25,7 @@ K_BY_CELL = {"e1a_kc2": 2, "e1b_kc4": 4, "e1c_kc8": 8}
 
 
 def paired(left: list[float], right: list[float]) -> dict[str, Any]:
-    d = np.asarray(left, dtype=float) - np.asarray(right, dtype=float)
-    d = d[np.isfinite(d)]
-    if d.size == 0:
-        return {
-            "n": 0,
-            "delta": float("nan"),
-            "ci95": [float("nan")] * 2,
-            "p": float("nan"),
-        }
-    if np.all(np.abs(d) < 1e-12):
-        p = 1.0
-    else:
-        try:
-            p = float(wilcoxon(d).pvalue)
-        except ValueError:
-            p = float("nan")
-    ci = bootstrap_ci(d, n_boot=2000, seed=93)
-    return {
-        "n": int(d.size),
-        "delta": float(d.mean()),
-        "ci95": [float(ci[0]), float(ci[1])],
-        "p": p,
-    }
+    return paired_difference_stats(left, right, n_boot=2000, seed=93, atol=1e-12)
 
 
 def main() -> None:

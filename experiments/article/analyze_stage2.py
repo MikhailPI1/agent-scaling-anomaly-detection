@@ -9,11 +9,14 @@ from typing import Any
 import numpy as np
 
 from agents.synthetic import generate_h1_data
-from evaluation.stats import bootstrap_ci
+from evaluation.metrics import range_pr_auc
+from experiments.article._common import (
+    load_rows,
+    mean_std,
+    paired_difference_stats,
+)
 from experiments.article.analyze_stage_b import (
     calibration_stats,
-    fast_range_pr_auc,
-    fast_select_threshold,
     weighted_score,
 )
 from experiments.common import load_config
@@ -35,46 +38,12 @@ CELLS = {
 SCHEMES = ("agent_mean", "channel_weighted", "channel_weighted_calibrated", "sqrt_channel")
 
 
-def load_rows(path: Path) -> list[dict[str, Any]]:
-    if not path.exists():
-        return []
-    return list(json.loads(path.read_text(encoding="utf-8")).get("results", []))
-
-
-def mean_std(values: list[float]) -> tuple[float, float]:
-    arr = np.asarray([v for v in values if np.isfinite(v)], dtype=float)
-    if arr.size == 0:
-        return float("nan"), float("nan")
-    return float(arr.mean()), (float(arr.std(ddof=1)) if arr.size > 1 else 0.0)
-
-
 def paired(left: list[float], right: list[float]) -> dict[str, Any]:
-    from scipy.stats import wilcoxon
-
-    x = np.asarray(left, dtype=float)
-    y = np.asarray(right, dtype=float)
-    mask = np.isfinite(x) & np.isfinite(y)
-    d = x[mask] - y[mask]
-    if d.size == 0:
-        return {"n": 0, "delta": float("nan"), "ci95": [float("nan")] * 2, "p": float("nan")}
-    if np.all(np.abs(d) < 1e-15):
-        p = 1.0
-    else:
-        try:
-            p = float(wilcoxon(d).pvalue)
-        except ValueError:
-            p = float("nan")
-    ci = bootstrap_ci(d, n_boot=2000, seed=61)
-    return {
-        "n": int(d.size),
-        "delta": float(d.mean()),
-        "ci95": [float(ci[0]), float(ci[1])],
-        "p": p,
-    }
+    return paired_difference_stats(left, right, n_boot=2000, seed=61, atol=1e-15)
 
 
 def main() -> None:
-    rows = load_rows(STAGE2)
+    rows = load_rows(STAGE2, missing_ok=True)
     result: dict[str, Any] = {"metric": "range_auprc", "cells": {}}
     data_cache: dict[tuple[str, int], dict[str, Any]] = {}
     for cell, info in CELLS.items():
@@ -132,8 +101,8 @@ def main() -> None:
             scores["channel_weighted_calibrated"] = (sv, st)
             seed_values.setdefault((seed, k), {})
             for scheme, (sv, st) in scores.items():
-                q_test = fast_range_pr_auc(y_test, st)
-                q_val = fast_range_pr_auc(y_val, sv)
+                q_test = range_pr_auc(y_test, st)
+                q_val = range_pr_auc(y_val, sv)
                 by_scheme[scheme]["test"].setdefault(str(k), []).append(q_test)
                 by_scheme[scheme]["validation"].setdefault(str(k), []).append(q_val)
                 seed_values[(seed, k)][scheme] = q_test

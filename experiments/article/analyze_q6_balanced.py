@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 
 from agents.synthetic import generate_h1_data
-from experiments.article.analyze_r1_mechanism import masked_type_ap
+from experiments.article._common import masked_type_ap, mean_std
 from experiments.article.analyze_stage_b import weighted_score
 from experiments.common import load_config
 
@@ -36,13 +36,6 @@ CELLS = {
     },
 }
 SCHEMES = ("agent_mean", "channel_weighted")
-
-
-def mean_std(values: list[float]) -> tuple[float, float]:
-    arr = np.asarray([v for v in values if np.isfinite(v)], dtype=float)
-    if arr.size == 0:
-        return float("nan"), float("nan")
-    return float(arr.mean()), (float(arr.std(ddof=1)) if arr.size > 1 else 0.0)
 
 
 def score_path(cell: str, slug: str, seed: int, k: int) -> Path:

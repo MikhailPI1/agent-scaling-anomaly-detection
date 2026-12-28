@@ -8,9 +8,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.stats import wilcoxon
 
-from evaluation.stats import bootstrap_ci
+from experiments.article._common import (
+    load_rows,
+    mean_std,
+    paired_difference_stats,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT = ROOT / "results" / "article" / "r1_correlation" / "metrics_all.json"
@@ -30,13 +33,6 @@ RHO_CELLS = [
 TRUE_LABELS = [0, 0, 1, 1, 2, 2, 3, 3]
 
 
-def load_rows(path: Path) -> list[dict[str, Any]]:
-    if not path.exists():
-        return []
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    return list(payload.get("results", []))
-
-
 def group_ari(groups: list[list[int]]) -> float:
     labels = [0] * 8
     for group_index, group in enumerate(groups):
@@ -49,31 +45,6 @@ def group_ari(groups: list[list[int]]) -> float:
     return float(adjusted_rand_score(TRUE_LABELS, labels))
 
 
-def mean_std(values: list[float]) -> tuple[float, float]:
-    arr = np.asarray([v for v in values if np.isfinite(v)], dtype=float)
-    if arr.size == 0:
-        return float("nan"), float("nan")
-    return float(arr.mean()), (float(arr.std(ddof=1)) if arr.size > 1 else 0.0)
-
-
-def paired(a: list[float], b: list[float]) -> dict[str, Any]:
-    x = np.asarray(a, dtype=float)
-    y = np.asarray(b, dtype=float)
-    mask = np.isfinite(x) & np.isfinite(y)
-    d = x[mask] - y[mask]
-    if d.size == 0:
-        return {"n": 0, "delta": float("nan"), "ci95": [float("nan")] * 2, "p": float("nan")}
-    if np.all(np.abs(d) < 1e-15):
-        p = 1.0
-    else:
-        try:
-            p = float(wilcoxon(d).pvalue)
-        except ValueError:
-            p = float("nan")
-    ci = bootstrap_ci(d, n_boot=2000, seed=51)
-    return {"n": int(d.size), "delta": float(d.mean()), "ci95": [float(ci[0]), float(ci[1])], "p": p}
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default=str(DEFAULT_INPUT))
@@ -82,8 +53,8 @@ def main() -> None:
     parser.add_argument("--markdown", default=str(DEFAULT_MD))
     args = parser.parse_args()
 
-    r1_rows = load_rows(Path(args.input))
-    main_rows = load_rows(Path(args.main))
+    r1_rows = load_rows(Path(args.input), missing_ok=True)
+    main_rows = load_rows(Path(args.main), missing_ok=True)
     rows = r1_rows + main_rows
     cells: dict[str, Any] = {}
     for rho, cell in RHO_CELLS:
@@ -165,7 +136,9 @@ def main() -> None:
                     left.append(vals[str(k)])
                     right.append(other[str(k)])
             if left:
-                info[f"vs_rho08_k{k}"] = paired(left, right)
+                info[f"vs_rho08_k{k}"] = paired_difference_stats(
+                    left, right, n_boot=2000, seed=51, atol=1e-15
+                )
 
     payload = {"metric": METRIC, "cells": cells}
     output = Path(args.output)

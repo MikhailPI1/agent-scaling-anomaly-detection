@@ -20,9 +20,13 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.stats import wilcoxon
 
-from evaluation.stats import bh_adjust, bootstrap_ci
+from evaluation.stats import bh_adjust
+from experiments.article._common import (
+    load_rows,
+    mean_std,
+    paired_difference_stats,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_STAGE_A = ROOT / "results" / "article" / "stage_a" / "metrics_all.json"
@@ -52,30 +56,12 @@ KC_BY_R2 = {
 }
 
 
-def load_rows(path: Path) -> list[dict[str, Any]]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if "results" in payload:
-        return list(payload["results"])
-    rows: list[dict[str, Any]] = []
-    for item in payload.get("cells", []):
-        rows.extend(item.get("results", []))
-    return rows
-
-
 def metric_value(row: dict[str, Any], metric: str = METRIC) -> float | None:
     value = row.get("test", {}).get(metric)
     if value is None:
         return None
     value = float(value)
     return value if np.isfinite(value) else None
-
-
-def mean_std(values: list[float]) -> tuple[float, float]:
-    array = np.asarray(values, dtype=float)
-    if array.size == 0:
-        return float("nan"), float("nan")
-    std = float(array.std(ddof=1)) if array.size > 1 else 0.0
-    return float(array.mean()), std
 
 
 def paired_stats(
@@ -86,23 +72,20 @@ def paired_stats(
     seed: int = 0,
 ) -> dict[str, Any]:
     if len(left) != len(right) or not left:
-        return {"n": 0, "mean_difference": float("nan"), "ci95": [float("nan")] * 2, "p_wilcoxon": float("nan")}
-    a = np.asarray(left, dtype=float)
-    b = np.asarray(right, dtype=float)
-    differences = a - b
-    ci = bootstrap_ci(differences, n_boot=n_boot, seed=seed)
-    if np.all(np.abs(differences) < 1e-15):
-        p_value = 1.0
-    else:
-        try:
-            p_value = float(wilcoxon(differences).pvalue)
-        except ValueError:
-            p_value = float("nan")
+        return {
+            "n": 0,
+            "mean_difference": float("nan"),
+            "ci95": [float("nan"), float("nan")],
+            "p_wilcoxon": float("nan"),
+        }
+    stats = paired_difference_stats(
+        left, right, n_boot=n_boot, seed=seed, atol=1e-15
+    )
     return {
-        "n": int(len(left)),
-        "mean_difference": float(differences.mean()),
-        "ci95": [float(ci[0]), float(ci[1])],
-        "p_wilcoxon": p_value,
+        "n": stats["n"],
+        "mean_difference": stats["delta"],
+        "ci95": stats["ci95"],
+        "p_wilcoxon": stats["p"],
     }
 
 

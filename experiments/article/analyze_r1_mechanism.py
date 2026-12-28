@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 
 from agents.synthetic import generate_h1_data
+from experiments.article._common import masked_type_ap
 from experiments.common import load_config
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,50 +33,6 @@ RHOS = [
     (0.75, "r1_e1b_rho075", "article-r1-e1b-rho075", "configs/experiments/r1_e1b_rho075.yaml", (1, 4)),
     (0.8, "r2_e1b_random", "article-r2-e1b-random", "configs/experiments/r2_e1b_random.yaml", (4,)),
 ]
-
-
-def fast_range_pr_auc(y_true: np.ndarray, y_score: np.ndarray, max_thresholds: int = 200) -> float:
-    y_true_arr = np.asarray(y_true)
-    y_score_arr = np.asarray(y_score, dtype=float)
-    finite = np.isfinite(y_score_arr)
-    positive = y_true_arr[finite] > 0
-    scores = y_score_arr[finite]
-    if scores.size == 0 or not positive.any():
-        return float("nan")
-    thresholds = np.unique(
-        np.quantile(scores, np.linspace(0.0, 1.0, max_thresholds))
-    )[::-1]
-    total_true = float(positive.sum())
-    previous = 0.0
-    area = 0.0
-    for threshold in thresholds:
-        predicted = scores >= threshold
-        pred_sum = float(predicted.sum())
-        tp = float(np.sum(predicted & positive))
-        recall = tp / total_true
-        if recall > previous:
-            area += (recall - previous) * (tp / pred_sum if pred_sum else 0.0)
-            previous = recall
-    return float(area)
-
-
-def masked_type_ap(score: np.ndarray, events: list[dict[str, Any]], kind: str) -> float:
-    score = np.asarray(score, dtype=float)
-    n = len(score)
-    covered = np.zeros(n, dtype=bool)
-    pos = np.zeros(n, dtype=bool)
-    for event in events:
-        start = max(int(event["start"]), 0)
-        stop = min(int(event["stop"]), n)
-        if stop <= start:
-            continue
-        covered[start:stop] = True
-        if str(event.get("type")) == kind:
-            pos[start:stop] = True
-    selected = (pos | ~covered) & np.isfinite(score)
-    if not pos[selected].any():
-        return float("nan")
-    return fast_range_pr_auc(pos[selected], score[selected])
 
 
 def local_metrics(score: np.ndarray, y: np.ndarray, events: list[dict[str, Any]]) -> dict[str, Any]:

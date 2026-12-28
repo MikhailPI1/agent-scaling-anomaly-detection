@@ -7,13 +7,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.stats import wilcoxon
 
 from agents.synthetic import generate_h1_data
-from evaluation.stats import bootstrap_ci
-from experiments.article.analyze_r1_mechanism import (
-    fast_range_pr_auc,
+from experiments.article._common import (
     masked_type_ap,
+    mean_std,
+    paired_difference_stats,
 )
 from experiments.common import load_config
 
@@ -57,32 +56,8 @@ CASES = {
 TYPES = ("point", "contextual", "collective")
 
 
-def mean_std(values: list[float]) -> tuple[float, float]:
-    arr = np.asarray([v for v in values if np.isfinite(v)], dtype=float)
-    if arr.size == 0:
-        return float("nan"), float("nan")
-    return float(arr.mean()), (float(arr.std(ddof=1)) if arr.size > 1 else 0.0)
-
-
 def paired(left: list[float], right: list[float]) -> dict[str, Any]:
-    d = np.asarray(left, dtype=float) - np.asarray(right, dtype=float)
-    d = d[np.isfinite(d)]
-    if d.size == 0:
-        return {"n": 0, "delta": float("nan"), "ci95": [float("nan")] * 2, "p": float("nan")}
-    if np.all(np.abs(d) < 1e-12):
-        p = 1.0
-    else:
-        try:
-            p = float(wilcoxon(d).pvalue)
-        except ValueError:
-            p = float("nan")
-    ci = bootstrap_ci(d, n_boot=2000, seed=91)
-    return {
-        "n": int(d.size),
-        "delta": float(d.mean()),
-        "ci95": [float(ci[0]), float(ci[1])],
-        "p": p,
-    }
+    return paired_difference_stats(left, right, n_boot=2000, seed=91, atol=1e-12)
 
 
 def score_npz(slug: str, cell: str, seed: int, k: int) -> Path:
