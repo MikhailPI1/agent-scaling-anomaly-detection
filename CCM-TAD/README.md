@@ -139,7 +139,7 @@ $env:PYTHONPATH = "$PWD\..;$PWD"
 Полный отчёт — `results/analysis.md`, машинный — `results/analysis.json`,
 сырые строки — `results/metrics_all.json`.
 
-**Уровень 1 (\(M=K_c\)).** Range-based PR-AUC (`range_auprc`):
+**Уровень 1 (\(M=K_c\)).** PR-AUC без слагаемого существования (`range_auprc`; точечная PR-кривая на 200 квантилях порога):
 
 | Клетка | КГАВБ | CCM-TAD | Δ (CCM − КГАВБ) | p Уилкоксона |
 |---|---:|---:|---:|---:|

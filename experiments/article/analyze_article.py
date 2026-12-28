@@ -23,7 +23,7 @@ import numpy as np
 from scipy.stats import wilcoxon
 
 from evaluation.metrics import range_pr_auc
-from evaluation.stats import bh_adjust
+from evaluation.stats import bh_adjust, bootstrap_ci
 from experiments.common import load_config
 from agents.synthetic import generate_h1_data
 
@@ -112,14 +112,20 @@ def paired_tests(
             _, p_value = wilcoxon(deltas)
         except ValueError:
             p_value = float("nan")
+        # Перцентильный bootstrap именно среднего разности по зёрнам, а не
+        # процентили самих разностей (которые задают разброс, а не ДИ среднего).
+        ci_low, ci_high = bootstrap_ci(
+            np.asarray(deltas, dtype=float),
+            n_boot=2000,
+            seed=101 + k,
+        )
         tests.append(
             {
                 "k": k,
                 "mean_difference": float(np.mean(deltas)),
-                "ci95": [
-                    float(np.percentile(deltas, 2.5)),
-                    float(np.percentile(deltas, 97.5)),
-                ],
+                "ci95": [ci_low, ci_high],
+                "ci_method": "percentile_bootstrap_of_mean_over_seeds",
+                "ci_n_boot": 2000,
                 "p_raw": float(p_value),
                 "n": len(deltas),
             }
@@ -299,7 +305,8 @@ def write_markdown(payload: dict[str, Any], path: Path) -> None:
             f"## {cell['cell']}",
             "",
             f"K* = **{cell['best_k']}**, Q = {cell['best_q']:.4f}, "
-            f"бутстрэп 95% интервал argmax = [{cell['bootstrap_ci95'][0]:.1f}; "
+            f"перцентильный бутстреп 95% интервал argmax по зёрнам "
+            f"(мера устойчивости) = [{cell['bootstrap_ci95'][0]:.1f}; "
             f"{cell['bootstrap_ci95'][1]:.1f}].",
             "",
             "| K | Q(K) | std | n |",

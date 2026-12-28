@@ -102,4 +102,11 @@ def test_analyze_stage_a_end_to_end(tmp_path: Path) -> None:
     assert payload["r5"]["bootstrap_argmax"]["best_k"] == 8
     assert payload["r3"]["cells"]["r3_e3a_prop"]["bootstrap_argmax"]["best_k"] == 4
     assert payload["r2"]["cells"]["r2_e1a_random"]["n_seeds"] == 4
-    assert "R5" in md_path.read_text(encoding="utf-8")
+    for cell in stage.KC_BY_R2:
+        info = payload["r2"]["cells"][cell]
+        assert "p_bh" in info
+        assert 0.0 <= info["p_bh"] <= 1.0
+        assert info["p_bh"] >= info["p_wilcoxon"] - 1e-12
+    markdown = md_path.read_text(encoding="utf-8")
+    assert "R5" in markdown
+    assert "p(BH)" in markdown

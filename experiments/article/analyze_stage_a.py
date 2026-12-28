@@ -372,6 +372,18 @@ def analyze_r2(stage_rows: list[dict[str, Any]], main_rows: list[dict[str, Any]]
                 else "corr_clusters не выше random"
             ),
         }
+    # BH применяется к семейству из пяти клеток серии R2 (одно сравнение
+    # corr vs random на клетку), чтобы p-значения были сопоставимы между
+    # клетками и не выдавались за скорректированные без основания.
+    comparable = [
+        cell for cell, info in result["cells"].items() if not info.get("status")
+    ]
+    raw_p = [float(result["cells"][cell]["p_wilcoxon"]) for cell in comparable]
+    adjusted = bh_adjust(raw_p)
+    for cell, p_adj in zip(comparable, adjusted):
+        result["cells"][cell]["p_bh"] = (
+            float(p_adj) if np.isfinite(p_adj) else float("nan")
+        )
     return result
 
 
@@ -474,12 +486,12 @@ def write_markdown(payload: dict[str, Any], path: Path) -> None:
         lines += [
             "## R2 — случайные разбиения с сохранением размеров групп",
             "",
-            "| Клетка | Kc | Q_corr | Q_random (среднее) | Q_oracle | Q_monolith | Δ corr−random | 95% CI | p | γ |",
-            "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|",
+            "| Клетка | Kc | Q_corr | Q_random (среднее) | Q_oracle | Q_monolith | Δ corr−random | 95% CI | p | p(BH) | γ |",
+            "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|",
         ]
         for cell, info in r2["cells"].items():
             if info.get("status"):
-                lines.append(f"| {cell} | — | {info['status']} | | | | | | | |")
+                lines.append(f"| {cell} | — | {info['status']} | | | | | | | | |")
                 continue
             lines.append(
                 f"| {cell} | {info['k_c']} | {info['q_corr']:.4f} | "
@@ -487,7 +499,9 @@ def write_markdown(payload: dict[str, Any], path: Path) -> None:
                 f"{info['q_monolith']:.4f} | "
                 f"{info['difference_corr_minus_random_mean']:+.4f} | "
                 f"[{info['difference_ci95'][0]:+.4f}; {info['difference_ci95'][1]:+.4f}] | "
-                f"{info['p_wilcoxon']:.4f} | {info['gamma_share_of_monolith_gain']:.2f} |"
+                f"{info['p_wilcoxon']:.4f} | "
+                f"{info.get('p_bh', float('nan')):.4f} | "
+                f"{info['gamma_share_of_monolith_gain']:.2f} |"
             )
         lines.append("")
 
