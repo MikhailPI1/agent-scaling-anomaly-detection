@@ -66,7 +66,7 @@ GIT_UPLOAD.md         инициализация репозитория и push
 - `CCM-TAD/results/analysis.md` — результаты CCM-TAD; таблица стоимости
   пересобрана по `results/article/timing_same_gpu.json` (медианы 3 зёрен на T4).
 - `results/article/r1_latent/summary.md` — вмешательство в латентную ёмкость
-  (`latent_dim` 8/16/32 при `rho=0.4/0.6`).
+  (`latent_dim` 8/16/32 при `rho=0.4` и 8/32 при `rho=0.6`; `z=32` взяты из R1).
 - `results/article/r7_full_window/sequential_summary.md` — validation-only
   последовательная оценка CCM-TAD; `ccm_validation_selection.md` — выбор `M`
   только по validation.
