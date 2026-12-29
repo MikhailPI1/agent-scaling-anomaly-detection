@@ -330,6 +330,24 @@ def generate_h9_independent_data(config: dict[str, Any], seed: int) -> dict[str,
     }
 
 
+def _standardized_ar1(
+    n_steps: int,
+    phi: float,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """AR(1) с единичной выборочной дисперсией (та же нормировка, что у фактора)."""
+
+    values = np.zeros(n_steps, dtype=np.float64)
+    values[0] = rng.normal()
+    noise = rng.normal(size=n_steps)
+    for t in range(1, n_steps):
+        values[t] = phi * values[t - 1] + noise[t]
+    std = values.std()
+    if std > 1e-12:
+        return (values - values.mean()) / std
+    return np.zeros_like(values)
+
+
 def generate_block_series(
     n_steps: int,
     n_channels: int,
@@ -338,6 +356,7 @@ def generate_block_series(
     within_corr: float = 0.8,
     phi: float = 0.9,
     group_sizes: Sequence[int] | None = None,
+    noise_mode: str = "white",
 ) -> dict[str, Any]:
     r"""RU: Синтетика с известными корреляционными кластерами (для H1).
 
@@ -355,10 +374,19 @@ def generate_block_series(
     значения уже сохранённых прогонов H1; для проверки используется
     статистический допуск, а не точное равенство.
 
+    ``noise_mode``:
+    - ``"white"`` (по умолчанию, основной протокол): \(\varepsilon_{i,t}\) —
+      белый шум; тогда временная автокорреляция канала зависит от \(\rho\);
+    - ``"ar1"``: \(\varepsilon_{i,t}\) — независимый AR(1) с той же \(\phi\),
+      что и общий фактор (и той же нормировкой); тогда временная
+      автокорреляция каждого канала примерно \(\phi\) и не зависит от
+      \(\rho\), а \(\rho\) управляет только межканальной зависимостью.
+
     EN: Block-correlated synthetic series with known channel groups. The AR(1)
     factor starts at N(0, 1) (not stationary) and is standardized afterwards;
     empirical within-block correlation converges to rho with O(1/sqrt(n))
-    finite-sample deviation.
+    finite-sample deviation. ``noise_mode="ar1"`` makes the individual noise
+    AR(1) with the same phi so temporal autocorrelation does not depend on rho.
     """
 
     if n_steps < 2:
@@ -371,6 +399,11 @@ def generate_block_series(
         raise ValueError("within_corr должен быть в (0, 1)")
     if not 0.0 <= phi < 1.0:
         raise ValueError("phi должен быть в [0, 1)")
+    if noise_mode not in ("white", "ar1"):
+        raise ValueError(
+            "noise_mode должен быть 'white' или 'ar1', "
+            f"получено {noise_mode!r}"
+        )
 
     rng = np.random.default_rng(seed)
     if group_sizes is not None:
@@ -415,9 +448,13 @@ def generate_block_series(
         else:
             factor = np.zeros_like(factor)
         for channel in group:
+            if noise_mode == "ar1":
+                channel_noise = _standardized_ar1(n_steps, phi, rng)
+            else:
+                channel_noise = rng.normal(size=n_steps)
             x[:, channel] = (
                 shared_weight * factor
-                + noise_weight * rng.normal(size=n_steps)
+                + noise_weight * channel_noise
             )
 
     return {
@@ -427,6 +464,7 @@ def generate_block_series(
         "n_groups": n_groups,
         "within_corr": float(within_corr),
         "seed": seed,
+        "noise_mode": noise_mode,
     }
 
 
@@ -457,6 +495,7 @@ def generate_h1_data(config: dict[str, Any], seed: int) -> dict[str, Any]:
         within_corr=float(config.get("within_corr", 0.8)),
         phi=float(config.get("phi", 0.9)),
         group_sizes=config.get("group_sizes"),
+        noise_mode=str(config.get("noise_mode", "white")),
     )
     train, validation, test = split_series(
         block["x"],
@@ -517,5 +556,6 @@ def generate_h1_data(config: dict[str, Any], seed: int) -> dict[str, Any]:
         "n_channels": n_channels,
         "n_groups": n_groups,
         "within_corr": float(block["within_corr"]),
+        "noise_mode": block.get("noise_mode", "white"),
         "seed": seed,
     }
