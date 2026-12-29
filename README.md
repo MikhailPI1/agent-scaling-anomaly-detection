@@ -71,6 +71,8 @@ GIT_UPLOAD.md         инициализация репозитория и push
   `rho` с бутстреп-ДИ и BH (проверка границы корреляции).
 - `results/article/two_stage/summary.md` — проверка двухступенчатого правила:
   `K_hat` по train (силуэт), выбор `K_hat`/`K=1` по validation, сравнение на test.
+- `results/article/channel_weighted/summary.md` — основные кривые `Q(K)` с весами
+  по числу каналов `w_k=d_k/D` против равных весов (все 7 конфигураций).
 - `results/article/r7_full_window/sequential_summary.md` — validation-only
   последовательная оценка CCM-TAD; `ccm_validation_selection.md` — выбор `M`
   только по validation.
