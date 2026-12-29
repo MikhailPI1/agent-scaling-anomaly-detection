@@ -197,6 +197,11 @@ python -m experiments.article.analyze_r1_criteria
 python -m experiments.article.analyze_r1_boundary
 # результат: results/article/r1_correlation/{summary,mechanism,criteria,boundary}.{json,md}
 
+Полная AR(1)-серия R1 (7 значений rho, K=1..8, 10 повторов):
+python scripts/article_kaggle.py --r1-ar1
+python -m experiments.article.analyze_r1_ar1
+# результат: results/article/r1_ar1/{metrics_all,summary}.{json,md}
+
 Проверка двухступенчатого правила выбора K по зёрнам (офлайн):
 python -m experiments.article.analyze_two_stage
 # результат: results/article/two_stage/summary.{json,md}
