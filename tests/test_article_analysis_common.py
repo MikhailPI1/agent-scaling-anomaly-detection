@@ -15,6 +15,7 @@ from experiments.article._common import (
     masked_type_ap,
     mean_std,
     paired_difference_stats,
+    weighted_agent_score,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,33 @@ def test_load_rows_supports_results_cells_and_missing(tmp_path: Path) -> None:
     assert load_rows(flat) == [{"a": 1}, {"a": 2}]
     assert load_rows(nested) == [{"b": 3}, {"b": 4}]
     assert load_rows(tmp_path / "missing.json", missing_ok=True) == []
+
+
+def test_weighted_agent_score_matches_equal_and_channel_weights() -> None:
+    scores = np.array(
+        [
+            [1.0, 2.0, np.nan, 4.0, np.nan],
+            [3.0, 2.0, 6.0, 8.0, np.nan],
+        ]
+    )
+    equal = weighted_agent_score(scores, np.array([0.5, 0.5]))
+    assert np.allclose(equal[:2], [2.0, 2.0])
+    assert equal[2] == 6.0
+    assert np.isnan(equal[4])
+    assert np.allclose(equal[3], 6.0)
+
+    weighted = weighted_agent_score(scores, np.array([0.25, 0.75]))
+    assert np.allclose(weighted[:2], [2.5, 2.0])
+    assert weighted[2] == 6.0
+    assert np.isnan(weighted[4])
+    assert np.allclose(weighted[3], 7.0)
+
+    # NaN одного агента не должен обнулять второй: веса ренормируются.
+    weighted_nan = weighted_agent_score(
+        np.array([[np.nan, 10.0], [4.0, np.nan]]),
+        np.array([0.8, 0.2]),
+    )
+    assert np.allclose(weighted_nan, [4.0, 10.0])
 
 
 def test_paired_difference_stats_contract() -> None:

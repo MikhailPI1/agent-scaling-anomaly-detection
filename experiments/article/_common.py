@@ -32,6 +32,32 @@ def load_rows(path: Path, *, missing_ok: bool = False) -> list[dict[str, Any]]:
     return rows
 
 
+def weighted_agent_score(
+    agent_scores: np.ndarray,
+    weights: np.ndarray,
+) -> np.ndarray:
+    """RU: Взвешенное среднее score агентов по времени с учётом NaN.
+
+    ``agent_scores`` имеет форму (n_agents, n_steps), ``weights`` — (n_agents,).
+    В каждый момент времени учитываются только конечные score; если ни одного
+    нет, результат NaN.
+    """
+
+    values = np.asarray(agent_scores, dtype=float)
+    weight = np.asarray(weights, dtype=float)
+    if values.ndim != 2:
+        raise ValueError("agent_scores должен быть двумерным")
+    if weight.shape != (values.shape[0],):
+        raise ValueError("weights должен иметь длину n_agents")
+    valid = np.isfinite(values)
+    weighted = np.where(valid, values * weight[:, None], 0.0)
+    denom = np.where(valid, weight[:, None], 0.0).sum(axis=0)
+    result = np.full(values.shape[1], np.nan, dtype=float)
+    present = denom > 0
+    result[present] = weighted.sum(axis=0)[present] / denom[present]
+    return result
+
+
 def mean_std(values: list[float]) -> tuple[float, float]:
     """RU: Среднее и выборочное СКО (ddof=1) по конечным значениям."""
     array = np.asarray([v for v in values if np.isfinite(v)], dtype=float)
