@@ -22,7 +22,7 @@ def test_all_checked_in_kernels_match_table_generator() -> None:
     specs = module.all_kernel_specs()
     slugs = [item["slug"] for item in specs]
     assert len(slugs) == len(set(slugs))
-    assert len(slugs) == 35
+    assert len(slugs) == 42
 
     kernels = module.KERNELS_DIR
     actual = {

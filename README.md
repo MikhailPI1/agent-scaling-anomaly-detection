@@ -130,7 +130,7 @@ $env:KMP_DUPLICATE_LIB_OK = "TRUE"
 ```
 
 Kaggle-пакет собирается `python scripts/build_article_package.py` (создаёт датасет
-и все 35 ядер из единой таблицы `all_kernel_specs()` в
+и все 42 ядер из единой таблицы `all_kernel_specs()` в
 `kaggle/article/kernels/`, включая smoke, клетки статьи, Stage A/R1,
 Q6/Q7, R7 и CPU-ядра операций), запуск — `scripts/run_article_kaggle.ps1`
 или `python scripts/article_kaggle.py`; для оркестраторов нужен

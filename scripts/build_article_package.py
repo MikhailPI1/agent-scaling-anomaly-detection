@@ -231,6 +231,18 @@ R1_SPECS = [
     for rho in (5, 20, 40, 60, 70, 75)
 ]
 
+R1_AR1_SPECS = [
+    {
+        "slug": f"article-r1-ar1-e1b-rho{rho:03d}",
+        "title": f"Article R1 AR1 E1b Rho{rho:03d}",
+        "config": f"configs/experiments/r1_ar1_e1b_rho{rho:03d}.yaml",
+        "seeds": "0,1,2,3,4,5,6,7,8,9",
+        "epochs": None,
+        "cell": f"r1_ar1_e1b_rho{rho:03d}",
+    }
+    for rho in (5, 20, 40, 60, 70, 75, 80)
+]
+
 S2_SPECS = [
     {
         "slug": "article-s2-e3a-equal",
@@ -719,6 +731,7 @@ def all_kernel_specs() -> list[dict]:
         *KERNEL_SPECS,
         *STAGE_A_SPECS,
         *R1_SPECS,
+        *R1_AR1_SPECS,
         *S2_SPECS,
         *Q6_SPECS,
         *LATENT_SPECS,

@@ -109,6 +109,11 @@ R1_CELL_SLUGS = {
     "r1_e1b_rho075": "article-r1-e1b-rho075",
 }
 R1_OUTPUT = RESULTS / "r1_correlation" / "metrics_all.json"
+R1_AR1_CELL_SLUGS = {
+    f"r1_ar1_e1b_rho{rho:03d}": f"article-r1-ar1-e1b-rho{rho:03d}"
+    for rho in (5, 20, 40, 60, 70, 75, 80)
+}
+R1_AR1_OUTPUT = RESULTS / "r1_ar1" / "metrics_all.json"
 S2_CELL_SLUGS = {
     "s2_e3a_equal": "article-s2-e3a-equal",
     "s2_e3b_equal": "article-s2-e3b-equal",
@@ -319,6 +324,11 @@ def main() -> None:
         help="запустить/смерджить R1 (within_corr grid на E1b)",
     )
     parser.add_argument(
+        "--r1-ar1",
+        action="store_true",
+        help="запустить/смерджить R1 AR1 (within_corr grid с AR(1)-шумом)",
+    )
+    parser.add_argument(
         "--s2",
         action="store_true",
         help="запустить/смерджить Stage 2 (E3a/E3b equal full grid)",
@@ -366,6 +376,9 @@ def main() -> None:
     elif args.r1:
         cell_slugs = R1_CELL_SLUGS
         output_path = R1_OUTPUT
+    elif args.r1_ar1:
+        cell_slugs = R1_AR1_CELL_SLUGS
+        output_path = R1_AR1_OUTPUT
     elif args.s2:
         cell_slugs = S2_CELL_SLUGS
         output_path = S2_OUTPUT
