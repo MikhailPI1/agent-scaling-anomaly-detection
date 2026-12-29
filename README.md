@@ -67,6 +67,10 @@ GIT_UPLOAD.md         инициализация репозитория и push
   пересобрана по `results/article/timing_same_gpu.json` (медианы 3 зёрен на T4).
 - `results/article/r1_latent/summary.md` — вмешательство в латентную ёмкость
   (`latent_dim` 8/16/32 при `rho=0.4` и 8/32 при `rho=0.6`; `z=32` взяты из R1).
+- `results/article/r1_correlation/boundary.md` — разность `Q(4)-Q(1)` при каждом
+  `rho` с бутстреп-ДИ и BH (проверка границы корреляции).
+- `results/article/two_stage/summary.md` — проверка двухступенчатого правила:
+  `K_hat` по train (силуэт), выбор `K_hat`/`K=1` по validation, сравнение на test.
 - `results/article/r7_full_window/sequential_summary.md` — validation-only
   последовательная оценка CCM-TAD; `ccm_validation_selection.md` — выбор `M`
   только по validation.
@@ -186,7 +190,16 @@ R1 (within_corr на E1b) и механизм:
 python -m experiments.article.analyze_r1
 python -m experiments.article.analyze_r1_mechanism
 python -m experiments.article.analyze_r1_criteria
-# результат: results/article/r1_correlation/{summary,mechanism,criteria}.{json,md}
+python -m experiments.article.analyze_r1_boundary
+# результат: results/article/r1_correlation/{summary,mechanism,criteria,boundary}.{json,md}
+
+Проверка двухступенчатого правила выбора K по зёрнам (офлайн):
+python -m experiments.article.analyze_two_stage
+# результат: results/article/two_stage/summary.{json,md}
+
+Пересчёт основных кривых с весами по числу каналов (нужны сохранённые
+`agent_scores_*` базовых клеток в `kaggle/article/outputs/`):
+python -m experiments.article.analyze_channel_weighted
 ```
 
 Stage 2 (E3a/E3b, equal allocation, полная сетка K, channel-weighted агрегация)
