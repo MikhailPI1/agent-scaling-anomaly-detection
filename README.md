@@ -4,7 +4,7 @@
 
 ## Готовый текст
 
-- `article_tex/article.pdf` — собранная версия статьи (12 страниц).
+- `article_tex/article.pdf` — собранная версия статьи (11 страниц).
 - `article_tex/article.tex` — исходник статьи.
 - `article_tex/article_short.pdf` — краткая версия (8 страниц) с основными результатами по вопросам ревьюера.
 - `article_tex/article_short.tex` — исходник краткой версии.
