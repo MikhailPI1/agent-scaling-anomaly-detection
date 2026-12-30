@@ -74,7 +74,9 @@ GIT_UPLOAD.md         инициализация репозитория и push
 - `results/article/channel_weighted/summary.md` — основные кривые `Q(K)` с весами
   по числу каналов `w_k=d_k/D` против равных весов (все 7 конфигураций).
 - `results/article/r1_ar1/summary.md` — сравнение R1 с белым и AR(1)-шумом
-  индивидуальных компонент (полная серия 560 прогонов).
+  индивидуальных компонент (полная серия 560 прогонов);
+  `results/article/r1_ar1/mechanism_white_vs_ar1.md` — механизм различий
+  (контраст, self-channel lift, spillover, типовые AP, корреляция агентов).
 - `results/article/r7_full_window/sequential_summary.md` — validation-only
   последовательная оценка CCM-TAD; `ccm_validation_selection.md` — выбор `M`
   только по validation.
